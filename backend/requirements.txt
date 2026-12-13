@@ -1,0 +1,16 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+psycopg[binary]>=3.2
+python-dotenv>=1.0
+PyJWT>=2.8
+pandas>=2.2
+numpy>=1.26
+networkx>=3.3
+scikit-learn>=1.5
+pydantic[email]>=2.8
+pytest>=8.0
+httpx>=0.27
+python-multipart>=0.0.9
+# spaCy phrase matcher (the extractor falls back to regex when it is absent)
+spacy>=3.7

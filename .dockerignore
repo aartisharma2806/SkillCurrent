@@ -1,0 +1,14 @@
+.git
+.gitignore
+.freebuff
+.venv
+.pgdata
+*.log
+*.db
+backend/.env
+frontend/node_modules
+frontend/dist
+frontend/tsconfig.tsbuildinfo
+__pycache__
+*.pyc
+.pytest_cache

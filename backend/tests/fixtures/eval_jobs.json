@@ -1,0 +1,2477 @@
+[
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Mentoring, Vector Database, AWS, Objective-C, Edge Computing. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "AWS",
+      "Edge Computing",
+      "Mentoring",
+      "Objective-C",
+      "Vector Database"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Critical Thinking, Code Review, Responsible AI, Algorithms, SQL Server, OAuth. You will build features with SQL Server and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Algorithms",
+      "Code Review",
+      "Critical Thinking",
+      "OAuth",
+      "Responsible AI",
+      "SQL Server"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Data Quality, Capacitor, Marketing. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Capacitor",
+      "Data Quality",
+      "Marketing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Apache Airflow, Apache Kafka, R Programming. You will build features with Apache Airflow and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Airflow",
+      "Apache Kafka",
+      "R Programming"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Webpack, Google Sheets, Regression Testing, MATLAB, Mentoring. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Google Sheets",
+      "MATLAB",
+      "Mentoring",
+      "Regression Testing",
+      "Webpack"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Metaverse, FastAPI, Automotive, Data Visualization. You will build features with FastAPI and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Automotive",
+      "Data Visualization",
+      "FastAPI",
+      "Metaverse"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Data Modeling, Load Balancing, Redis, InfluxDB, Regression Testing. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Modeling",
+      "InfluxDB",
+      "Load Balancing",
+      "Redis",
+      "Regression Testing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Sales, Redux, MLOps, Design Patterns, Retail. You will build features with MLOps and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Design Patterns",
+      "MLOps",
+      "Redux",
+      "Retail",
+      "Sales"
+    ]
+  },
+  {
+    "text": "Strong verbal and written abilities are expected. We will go to market in Q3 and need a product-minded engineer. Experience with cloud-based platforms is a plus but not required. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: AR/VR, Flink, Algorithms, Statistics. You will build features with Statistics and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "AR/VR",
+      "Algorithms",
+      "Flink",
+      "Statistics"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Next.js, Telecommunications, Decision Making. You will build features with Decision Making and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Decision Making",
+      "Next.js",
+      "Telecommunications"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: LangChain, Unit Testing, Go, Responsible AI, Computer Vision. You will build features with Responsible AI and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Computer Vision",
+      "Go",
+      "LangChain",
+      "Responsible AI",
+      "Unit Testing"
+    ]
+  },
+  {
+    "text": "We will go to market in Q3 and need a product-minded engineer. You will work across time zones and adjust to change. Strong verbal and written abilities are expected. Strong verbal and written abilities are expected.",
+    "expected": []
+  },
+  {
+    "text": "The role involves leading teams and managing delivery. You will work across time zones and adjust to change. We will go to market in Q3 and need a product-minded engineer. Strong verbal and written abilities are expected.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: React Native, Redis, Google Sheets, React, advanced excel. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Excel",
+      "Google Sheets",
+      "React",
+      "React Native",
+      "Redis"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: a.i., CodeIgniter, End-to-End Testing, Prompt Engineering. You will build features with Prompt Engineering and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Artificial Intelligence",
+      "CodeIgniter",
+      "End-to-End Testing",
+      "Prompt Engineering"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Microservices, Test Automation. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Microservices",
+      "Test Automation"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Leadership, CouchDB, Presentation Skills, Hadoop. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "CouchDB",
+      "Hadoop",
+      "Leadership",
+      "Presentation Skills"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: CodeIgniter, Refactoring, GitHub Actions. You will build features with CodeIgniter and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "CodeIgniter",
+      "GitHub Actions",
+      "Refactoring"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: graph database, springboot. You will build features with graph database and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Neo4j",
+      "Spring Boot"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Cypress, Postman, Dart, Bash, Media, Firebase. You will build features with Bash and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Bash",
+      "Cypress",
+      "Dart",
+      "Firebase",
+      "Media",
+      "Postman"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: SolidJS, Pytest, Critical Thinking, Test Automation, Penetration Testing. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Critical Thinking",
+      "Penetration Testing",
+      "Pytest",
+      "SolidJS",
+      "Test Automation"
+    ]
+  },
+  {
+    "text": "Strong verbal and written abilities are expected. You may react to incidents quickly, but no specific framework is required. The role involves leading teams and managing delivery. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Message Queues, Public Sector. You will build features with Message Queues and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Message Queues",
+      "Public Sector"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Embeddings, CI/CD, Data Modeling, Android, CSS, SIEM. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Android",
+      "CI/CD",
+      "CSS",
+      "Data Modeling",
+      "Embeddings",
+      "SIEM"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: demand forecasting, airflow, machine-learning, Media, SIEM. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Airflow",
+      "Forecasting",
+      "Machine Learning",
+      "Media",
+      "SIEM"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: BDD, shadow dom. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "BDD",
+      "Web Components"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Hadoop, Leadership. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Hadoop",
+      "Leadership"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Lua, Supabase. You will build features with Lua and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Lua",
+      "Supabase"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: HTML, API Testing. You will build features with API Testing and work with data. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "API Testing",
+      "HTML"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Time Series, PowerShell, Django, Feature Store, REST API. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Django",
+      "Feature Store",
+      "PowerShell",
+      "REST API",
+      "Time Series"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Time Series, Cassandra, Data Science, Objective-C. You will build features with Data Science and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cassandra",
+      "Data Science",
+      "Objective-C",
+      "Time Series"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Perl, UX Design, Nginx, Cypress, Microservices. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cypress",
+      "Microservices",
+      "Nginx",
+      "Perl",
+      "UX Design"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: TypeScript, Budgeting, Performance Optimization, TimescaleDB, ClickHouse, Data Cleaning. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Budgeting",
+      "ClickHouse",
+      "Data Cleaning",
+      "Performance Optimization",
+      "TimescaleDB",
+      "TypeScript"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Process Improvement, Data Structures. You will build features with Process Improvement and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Structures",
+      "Process Improvement"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Generative AI, MongoDB, Retail, API Testing. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "API Testing",
+      "Generative AI",
+      "MongoDB",
+      "Retail"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Tailwind CSS, Public Sector, Technical Documentation, Express.js, Firebase, Helm. You will build features with Helm and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Express.js",
+      "Firebase",
+      "Helm",
+      "Public Sector",
+      "Tailwind CSS",
+      "Technical Documentation"
+    ]
+  },
+  {
+    "text": "Strong verbal and written abilities are expected. We need someone who can design scalable systems and solve business problems. We will go to market in Q3 and need a product-minded engineer. You may react to incidents quickly, but no specific framework is required.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: PHP, Product Management, Threat Modeling, Koa, GitHub. You will build features with Threat Modeling and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "GitHub",
+      "Koa",
+      "PHP",
+      "Product Management",
+      "Threat Modeling"
+    ]
+  },
+  {
+    "text": "You will work across time zones and adjust to change. We will go to market in Q3 and need a product-minded engineer. You may react to incidents quickly, but no specific framework is required. You will work across time zones and adjust to change.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Apache Airflow, Leadership, JWT, Lua, Regression Testing. You will build features with JWT and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Airflow",
+      "JWT",
+      "Leadership",
+      "Lua",
+      "Regression Testing"
+    ]
+  },
+  {
+    "text": "We will go to market in Q3 and need a product-minded engineer. The role involves leading teams and managing delivery. Experience with cloud-based platforms is a plus but not required. Strong verbal and written abilities are expected.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Multimodal AI, Node.js, Monitoring. You will build features with Node.js and work with data. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Monitoring",
+      "Multimodal AI",
+      "Node.js"
+    ]
+  },
+  {
+    "text": "You will work across time zones and adjust to change. Strong verbal and written abilities are expected. You may react to incidents quickly, but no specific framework is required. We will go to market in Q3 and need a product-minded engineer.",
+    "expected": []
+  },
+  {
+    "text": "You will work across time zones and adjust to change. Experience with cloud-based platforms is a plus but not required. Strong verbal and written abilities are expected. You will work across time zones and adjust to change.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Fine-tuning, MySQL, Identity Management. You will build features with MySQL and work with data. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Fine-tuning",
+      "Identity Management",
+      "MySQL"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Data Storytelling, Fiber. You will build features with Data Storytelling and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Storytelling",
+      "Fiber"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Fiber, Cassandra, Retrieval Augmented Generation, SQLite, Customer Success. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cassandra",
+      "Customer Success",
+      "Fiber",
+      "Retrieval Augmented Generation",
+      "SQLite"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Decision Making, Lua. You will build features with Lua and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Decision Making",
+      "Lua"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Code Quality, Ansible, Redux, a11y. You will build features with Code Quality and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Ansible",
+      "Code Quality",
+      "Redux",
+      "Web Accessibility"
+    ]
+  },
+  {
+    "text": "You will work across time zones and adjust to change. Experience with cloud-based platforms is a plus but not required. We will go to market in Q3 and need a product-minded engineer. The role involves leading teams and managing delivery.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Python, Web Components, Selenium, Feature Store. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Feature Store",
+      "Python",
+      "Selenium",
+      "Web Components"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Scrum, Feature Store, Redis. You will build features with Redis and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Feature Store",
+      "Redis",
+      "Scrum"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: MATLAB, gRPC, Creativity, OAuth, gofiber. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Creativity",
+      "Fiber",
+      "MATLAB",
+      "OAuth",
+      "gRPC"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Sales, Solidity, Apache Airflow, Capacitor, System Design. You will build features with System Design and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Airflow",
+      "Capacitor",
+      "Sales",
+      "Solidity",
+      "System Design"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Data Visualization, Message Queues, Grafana, CI/CD. You will build features with Message Queues and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "CI/CD",
+      "Data Visualization",
+      "Grafana",
+      "Message Queues"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Prometheus, Natural Language Processing, JavaScript. You will build features with Prometheus and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "JavaScript",
+      "Natural Language Processing",
+      "Prometheus"
+    ]
+  },
+  {
+    "text": "Looking for R programming and Python for data analysis.",
+    "expected": [
+      "R Programming",
+      "Python",
+      "Data Analysis"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: ml, retail, Debugging. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Debugging",
+      "Machine Learning",
+      "Retail"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Site Reliability Engineering, Product Management, Unit Testing, Excel, Performance Optimization, R Programming. You will build features with Unit Testing and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Excel",
+      "Performance Optimization",
+      "Product Management",
+      "R Programming",
+      "Site Reliability Engineering",
+      "Unit Testing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: OAuth, Svelte, Load Testing. You will build features with Load Testing and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Load Testing",
+      "OAuth",
+      "Svelte"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Android, Angular. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Android",
+      "Angular"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: CSS, Security Auditing, Adaptability, JavaScript, SEO. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Adaptability",
+      "CSS",
+      "JavaScript",
+      "SEO",
+      "Security Auditing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Web Accessibility, MLOps, Flink. You will build features with MLOps and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Flink",
+      "MLOps",
+      "Web Accessibility"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Haskell, MLOps, Prometheus, clinical. You will build features with Haskell and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Haskell",
+      "Healthcare",
+      "MLOps",
+      "Prometheus"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Incident Response, Embeddings, Media, JavaScript, Adaptability. You will build features with JavaScript and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Adaptability",
+      "Embeddings",
+      "Incident Response",
+      "JavaScript",
+      "Media"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Scala, C, Design Patterns, Model Evaluation, Selenium, BigQuery. You will build features with C and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "BigQuery",
+      "C",
+      "Design Patterns",
+      "Model Evaluation",
+      "Scala",
+      "Selenium"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: VBA, MongoDB, NumPy, React, Networking, Presentation Skills. You will build features with React and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "MongoDB",
+      "Networking",
+      "NumPy",
+      "Presentation Skills",
+      "React",
+      "VBA"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: MySQL, Astro, Redis. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Astro",
+      "MySQL",
+      "Redis"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Looker, data visualisation, Spring Boot. You will build features with data visualisation and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Visualization",
+      "Looker",
+      "Spring Boot"
+    ]
+  },
+  {
+    "text": "Experience with cloud-based platforms is a plus but not required. We need someone who can design scalable systems and solve business problems. We will go to market in Q3 and need a product-minded engineer. Strong verbal and written abilities are expected.",
+    "expected": []
+  },
+  {
+    "text": "We need someone who can design scalable systems and solve business problems. Experience with cloud-based platforms is a plus but not required. Strong verbal and written abilities are expected. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Manufacturing, Monitoring, r language, Apache Airflow. You will build features with Apache Airflow and work with data. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Airflow",
+      "Manufacturing",
+      "Monitoring",
+      "R Programming"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Java, dbt. You will build features with dbt and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Java",
+      "dbt"
+    ]
+  },
+  {
+    "text": "Experience with cloud-based platforms is a plus but not required. The role involves leading teams and managing delivery. We will go to market in Q3 and need a product-minded engineer. We will go to market in Q3 and need a product-minded engineer.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Media, Collaboration, PHP. You will build features with PHP and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Collaboration",
+      "Media",
+      "PHP"
+    ]
+  },
+  {
+    "text": "We need someone who can design scalable systems and solve business problems. You may react to incidents quickly, but no specific framework is required. Strong verbal and written abilities are expected. The role involves leading teams and managing delivery.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: iOS, Negotiation, Svelte. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Negotiation",
+      "Svelte",
+      "iOS"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: IoT, ClickHouse, Responsible AI, C. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "C",
+      "ClickHouse",
+      "IoT",
+      "Responsible AI"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: NumPy, Roadmapping, Swift, Node.js, Embeddings, Lua. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Embeddings",
+      "Lua",
+      "Node.js",
+      "NumPy",
+      "Roadmapping",
+      "Swift"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Mentoring, Laravel, Spring Boot, A/B Testing, Virtualization, Django. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "A/B Testing",
+      "Django",
+      "Laravel",
+      "Mentoring",
+      "Spring Boot",
+      "Virtualization"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Kotlin, SQL, Deep Learning, Scala, Data Science. You will build features with Kotlin and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Science",
+      "Deep Learning",
+      "Kotlin",
+      "SQL",
+      "Scala"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Monitoring, Linux. You will build features with Monitoring and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Linux",
+      "Monitoring"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Load Balancing, Data Warehousing, C#, Critical Thinking, C++, Process Improvement. You will build features with C# and work with data. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "C#",
+      "C++",
+      "Critical Thinking",
+      "Data Warehousing",
+      "Load Balancing",
+      "Process Improvement"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Jest, Trino. You will build features with Trino and work with data. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Jest",
+      "Trino"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: OWASP, Gin, dbt, NumPy, Vector Database, Deep Learning. You will build features with dbt and work with data. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Deep Learning",
+      "Gin",
+      "NumPy",
+      "OWASP",
+      "Vector Database",
+      "dbt"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Databricks, Healthcare. You will build features with Healthcare and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Databricks",
+      "Healthcare"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: cypress.io, spark, Gaming. You will build features with spark and work with data. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Spark",
+      "Cypress",
+      "Gaming"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Cloud Security, Dart. You will build features with Cloud Security and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cloud Security",
+      "Dart"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Vulnerability Assessment, Grafana. You will build features with Vulnerability Assessment and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Grafana",
+      "Vulnerability Assessment"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Vue.js, Excel. You will build features with Vue.js and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Excel",
+      "Vue.js"
+    ]
+  },
+  {
+    "text": "We will go to market in Q3 and need a product-minded engineer. We need someone who can design scalable systems and solve business problems. You will work across time zones and adjust to change. The role involves leading teams and managing delivery.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Unit Testing, IAM, Go, MLOps. You will build features with MLOps and work with data. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Go",
+      "IAM",
+      "MLOps",
+      "Unit Testing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Penetration Testing, eks, Postman, BigQuery. You will build features with BigQuery and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "BigQuery",
+      "Kubernetes",
+      "Penetration Testing",
+      "Postman"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: jQuery, sqs, ETL, OWASP. You will build features with jQuery and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "ETL",
+      "Message Queues",
+      "OWASP",
+      "jQuery"
+    ]
+  },
+  {
+    "text": "The role involves leading teams and managing delivery. We will go to market in Q3 and need a product-minded engineer. Strong verbal and written abilities are expected. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Cost Optimization, Risk Management, R Programming. You will build features with R Programming and work with data. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cost Optimization",
+      "R Programming",
+      "Risk Management"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: SQLite, a/b experiments. You will build features with SQLite and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Experimentation",
+      "SQLite"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Angular, Unit Testing, VBA, Postman, Critical Thinking. You will build features with Angular and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Angular",
+      "Critical Thinking",
+      "Postman",
+      "Unit Testing",
+      "VBA"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Design Patterns, Blockchain, Integration Testing, Experimentation, dbt. You will build features with dbt and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Blockchain",
+      "Design Patterns",
+      "Experimentation",
+      "Integration Testing",
+      "dbt"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: firestore, Unit Testing, model fine tuning. You will build features with Unit Testing and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Fine-tuning",
+      "Firebase",
+      "Unit Testing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Insurance, Load Balancing. You will build features with Insurance and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Insurance",
+      "Load Balancing"
+    ]
+  },
+  {
+    "text": "You may react to incidents quickly, but no specific framework is required. Experience with cloud-based platforms is a plus but not required. We need someone who can design scalable systems and solve business problems. You will work across time zones and adjust to change.",
+    "expected": []
+  },
+  {
+    "text": "You may react to incidents quickly, but no specific framework is required. The role involves leading teams and managing delivery. Experience with cloud-based platforms is a plus but not required. We will go to market in Q3 and need a product-minded engineer.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Web Accessibility, Cross-functional Collaboration, Data Quality, Jest, Agile, AI Agents. You will build features with Data Quality and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "AI Agents",
+      "Agile",
+      "Cross-functional Collaboration",
+      "Data Quality",
+      "Jest",
+      "Web Accessibility"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Confluence, SIEM, Pytest, NestJS. You will build features with NestJS and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Confluence",
+      "NestJS",
+      "Pytest",
+      "SIEM"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Redshift, Risk Management, Next.js. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Next.js",
+      "Redshift",
+      "Risk Management"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: CodeIgniter, Assembly, Cloud Security. You will build features with CodeIgniter and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Assembly",
+      "Cloud Security",
+      "CodeIgniter"
+    ]
+  },
+  {
+    "text": "You may react to incidents quickly, but no specific framework is required. The role involves leading teams and managing delivery. We will go to market in Q3 and need a product-minded engineer. Strong verbal and written abilities are expected.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Business Analysis, Docker, Business Intelligence. You will build features with Docker and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Business Analysis",
+      "Business Intelligence",
+      "Docker"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: FastAPI, R Programming, Decision Making, Cloud Security. You will build features with Cloud Security and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cloud Security",
+      "Decision Making",
+      "FastAPI",
+      "R Programming"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: DynamoDB, Code Review, Kubernetes. You will build features with Code Review and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Code Review",
+      "DynamoDB",
+      "Kubernetes"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Swift, Redux, Web Performance. You will build features with Redux and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Redux",
+      "Swift",
+      "Web Performance"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Ruby, DynamoDB, Microservices, Data Warehousing. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Warehousing",
+      "DynamoDB",
+      "Microservices",
+      "Ruby"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: QA, Jira, Scrum. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Jira",
+      "QA",
+      "Scrum"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Jira, Time Management, Java. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Java",
+      "Jira",
+      "Time Management"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Critical Thinking, GitHub. You will build features with Critical Thinking and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Critical Thinking",
+      "GitHub"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Pharma, SwiftUI, Model Evaluation, Feature Engineering, Zero Trust, System Design. You will build features with System Design and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Feature Engineering",
+      "Model Evaluation",
+      "Pharma",
+      "SwiftUI",
+      "System Design",
+      "Zero Trust"
+    ]
+  },
+  {
+    "text": "Strong verbal and written abilities are expected. We will go to market in Q3 and need a product-minded engineer. You will work across time zones and adjust to change. We will go to market in Q3 and need a product-minded engineer.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: C++, Performance Optimization, Automotive, Kubernetes, SQL Server, Project Management. You will build features with Kubernetes and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Automotive",
+      "C++",
+      "Kubernetes",
+      "Performance Optimization",
+      "Project Management",
+      "SQL Server"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Data Storytelling, Google Cloud, Astro, Project Management, Cost Optimization, Experimentation. You will build features with Experimentation and work with data. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Astro",
+      "Cost Optimization",
+      "Data Storytelling",
+      "Experimentation",
+      "Google Cloud",
+      "Project Management"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: C++, Healthcare, Fiber. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "C++",
+      "Fiber",
+      "Healthcare"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: TensorFlow, NumPy, BDD. You will build features with BDD and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "BDD",
+      "NumPy",
+      "TensorFlow"
+    ]
+  },
+  {
+    "text": "Experience with Java, JavaScript and React Native is required.",
+    "expected": [
+      "Java",
+      "JavaScript",
+      "React Native"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Julia, Metaverse, Apache Kafka. You will build features with Julia and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Kafka",
+      "Julia",
+      "Metaverse"
+    ]
+  },
+  {
+    "text": "We will go to market in Q3 and need a product-minded engineer. You may react to incidents quickly, but no specific framework is required. You will work across time zones and adjust to change. The role involves leading teams and managing delivery.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: distributed ledger, Logistics, microsoft sql server, Edge Computing, Firebase. You will build features with Firebase and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Blockchain",
+      "Edge Computing",
+      "Firebase",
+      "Logistics",
+      "SQL Server"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Nuxt.js, TensorFlow, Kotlin, Energy. You will build features with TensorFlow and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Energy",
+      "Kotlin",
+      "Nuxt.js",
+      "TensorFlow"
+    ]
+  },
+  {
+    "text": "Experience with cloud-based platforms is a plus but not required. We need someone who can design scalable systems and solve business problems. You may react to incidents quickly, but no specific framework is required. Experience with cloud-based platforms is a plus but not required.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Responsible AI, CDN, Google Cloud, Experimentation, BigQuery, DynamoDB. You will build features with Responsible AI and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "BigQuery",
+      "CDN",
+      "DynamoDB",
+      "Experimentation",
+      "Google Cloud",
+      "Responsible AI"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Customer Success, Manufacturing, jQuery, gitlab. You will build features with Customer Success and work with data. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Customer Success",
+      "Git",
+      "Manufacturing",
+      "jQuery"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Cost Optimization, Redux. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cost Optimization",
+      "Redux"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Snowflake, jQuery, Algorithms. You will build features with Snowflake and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Algorithms",
+      "Snowflake",
+      "jQuery"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Data Quality, UX Design, Cloud Computing, JWT. You will build features with JWT and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cloud Computing",
+      "Data Quality",
+      "JWT",
+      "UX Design"
+    ]
+  },
+  {
+    "text": "Strong verbal and written abilities are expected. You will work across time zones and adjust to change. You may react to incidents quickly, but no specific framework is required. The role involves leading teams and managing delivery.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: lua scripting, gin framework. You will build features with lua scripting and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Gin",
+      "Lua"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: TensorFlow, gRPC, Security Auditing, Next.js, Model Deployment, Fiber. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Fiber",
+      "Model Deployment",
+      "Next.js",
+      "Security Auditing",
+      "TensorFlow",
+      "gRPC"
+    ]
+  },
+  {
+    "text": "Strong verbal and written abilities are expected. You will work across time zones and adjust to change. The role involves leading teams and managing delivery. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: MATLAB, Redis. You will build features with Redis and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "MATLAB",
+      "Redis"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Apache Spark, Symfony, CSS, LangChain, TypeScript, Retrieval Augmented Generation. You will build features with CSS and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Spark",
+      "CSS",
+      "LangChain",
+      "Retrieval Augmented Generation",
+      "Symfony",
+      "TypeScript"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Debugging, Adaptability, Natural Language Processing, Ruby on Rails, OWASP. You will build features with Debugging and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Adaptability",
+      "Debugging",
+      "Natural Language Processing",
+      "OWASP",
+      "Ruby on Rails"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Capacitor, Perl, Scrum, Test Planning, GitHub Actions. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Capacitor",
+      "GitHub Actions",
+      "Perl",
+      "Scrum",
+      "Test Planning"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Ruby, UX Design, Terraform, Node.js, Generative AI, GraphQL. You will build features with Generative AI and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Generative AI",
+      "GraphQL",
+      "Node.js",
+      "Ruby",
+      "Terraform",
+      "UX Design"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Feature Engineering, Webpack, Metaverse. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Feature Engineering",
+      "Metaverse",
+      "Webpack"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: API Testing, Lua, Cloud Security. You will build features with Lua and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "API Testing",
+      "Cloud Security",
+      "Lua"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: AWS, Kotlin Multiplatform. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "AWS",
+      "Kotlin Multiplatform"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Django, Encryption. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Django",
+      "Encryption"
+    ]
+  },
+  {
+    "text": "You will work across time zones and adjust to change. Strong verbal and written abilities are expected. Experience with cloud-based platforms is a plus but not required. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Xamarin, Virtualization, Koa, Cassandra. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cassandra",
+      "Koa",
+      "Virtualization",
+      "Xamarin"
+    ]
+  },
+  {
+    "text": "You may react to incidents quickly, but no specific framework is required. We will go to market in Q3 and need a product-minded engineer. The role involves leading teams and managing delivery. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Natural Language Processing, Roadmapping, Risk Management, firewall. You will build features with Risk Management and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Natural Language Processing",
+      "Networking",
+      "Risk Management",
+      "Roadmapping"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: JavaScript, SQLite, C#. You will build features with JavaScript and work with data. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "C#",
+      "JavaScript",
+      "SQLite"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: OWASP, Oracle Database, Test Planning. You will build features with Test Planning and work with data. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "OWASP",
+      "Oracle Database",
+      "Test Planning"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Astro, Svelte. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Astro",
+      "Svelte"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Networking, GitHub Actions. You will build features with GitHub Actions and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "GitHub Actions",
+      "Networking"
+    ]
+  },
+  {
+    "text": "We need someone who can design scalable systems and solve business problems. Experience with cloud-based platforms is a plus but not required. You will work across time zones and adjust to change. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Load Testing, Banking. You will build features with Load Testing and work with data. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Banking",
+      "Load Testing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: CDN, Assembly, Data Cleaning, Emotional Intelligence, Xamarin. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Assembly",
+      "CDN",
+      "Data Cleaning",
+      "Emotional Intelligence",
+      "Xamarin"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Oracle Database, Webpack. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Oracle Database",
+      "Webpack"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Bash, Pandas. You will build features with Pandas and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Bash",
+      "Pandas"
+    ]
+  },
+  {
+    "text": "We use ML, NLP and AI to build LLM applications.",
+    "expected": [
+      "Machine Learning",
+      "Natural Language Processing",
+      "Artificial Intelligence",
+      "Large Language Models"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Collaboration, Media, Responsive Design. You will build features with Media and work with data. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Collaboration",
+      "Media",
+      "Responsive Design"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Responsive Design, Penetration Testing, Process Improvement, redis cache, Apache Kafka. You will build features with redis cache and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Kafka",
+      "Penetration Testing",
+      "Process Improvement",
+      "Redis",
+      "Responsive Design"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Product Management, Observability, IAM, Google Sheets. You will build features with IAM and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Google Sheets",
+      "IAM",
+      "Observability",
+      "Product Management"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Integration Testing, Energy, Prompt Engineering, Data Visualization, Data Governance, Grafana. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Governance",
+      "Data Visualization",
+      "Energy",
+      "Grafana",
+      "Integration Testing",
+      "Prompt Engineering"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Symfony, Julia, BigQuery, Customer Success. You will build features with Customer Success and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "BigQuery",
+      "Customer Success",
+      "Julia",
+      "Symfony"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Refactoring, QA, Go, Google Cloud. You will build features with Refactoring and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Go",
+      "Google Cloud",
+      "QA",
+      "Refactoring"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: FastAPI, DynamoDB, Threat Modeling, End-to-End Testing, MySQL, Stakeholder Management. You will build features with End-to-End Testing and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "DynamoDB",
+      "End-to-End Testing",
+      "FastAPI",
+      "MySQL",
+      "Stakeholder Management",
+      "Threat Modeling"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Java, Marketing, Spring Boot, risk mitigation. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Java",
+      "Marketing",
+      "Risk Management",
+      "Spring Boot"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Stakeholder Management, Prometheus, ETL, BDD. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "BDD",
+      "ETL",
+      "Prometheus",
+      "Stakeholder Management"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: MATLAB, Dart, Roadmapping, Business Intelligence. You will build features with Roadmapping and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Business Intelligence",
+      "Dart",
+      "MATLAB",
+      "Roadmapping"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Julia, Model Evaluation. You will build features with Model Evaluation and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Julia",
+      "Model Evaluation"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Media, Flutter. You will build features with Media and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Flutter",
+      "Media"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Ruby, Quantum Computing, Negotiation, BigQuery, Elasticsearch. You will build features with Negotiation and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "BigQuery",
+      "Elasticsearch",
+      "Negotiation",
+      "Quantum Computing",
+      "Ruby"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Gaming, CI/CD, C++, Nginx, UI Design. You will build features with Nginx and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "C++",
+      "CI/CD",
+      "Gaming",
+      "Nginx",
+      "UI Design"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Attention to Detail, Natural Language Processing, Docker, Pharma. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Attention to Detail",
+      "Docker",
+      "Natural Language Processing",
+      "Pharma"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: End-to-End Testing, PyTorch, Ionic, Tableau, SQLite. You will build features with Tableau and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "End-to-End Testing",
+      "Ionic",
+      "PyTorch",
+      "SQLite",
+      "Tableau"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Process Improvement, GitHub Actions. You will build features with GitHub Actions and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "GitHub Actions",
+      "Process Improvement"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Hive, Next.js, Kotlin Multiplatform, Code Review, Algorithms, Feature Store. You will build features with Next.js and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Algorithms",
+      "Code Review",
+      "Feature Store",
+      "Hive",
+      "Kotlin Multiplatform",
+      "Next.js"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Data Analysis, Logistics, iOS, Hadoop. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Analysis",
+      "Hadoop",
+      "Logistics",
+      "iOS"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Process Improvement, Encryption, Helm, Hadoop, Decision Making, Customer Success. You will build features with Encryption and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Customer Success",
+      "Decision Making",
+      "Encryption",
+      "Hadoop",
+      "Helm",
+      "Process Improvement"
+    ]
+  },
+  {
+    "text": "You will react to incidents and go to market with the team.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Regression Testing, Vector Database, DynamoDB, SQL. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "DynamoDB",
+      "Regression Testing",
+      "SQL",
+      "Vector Database"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: PyTorch, JWT. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "JWT",
+      "PyTorch"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: BigQuery, Ansible, Adaptability, Supabase, C#. You will build features with BigQuery and work with data. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Adaptability",
+      "Ansible",
+      "BigQuery",
+      "C#",
+      "Supabase"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: IAM, Security Auditing, Energy, Nuxt.js, Ionic. You will build features with Nuxt.js and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Energy",
+      "IAM",
+      "Ionic",
+      "Nuxt.js",
+      "Security Auditing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Technical Documentation, Risk Management, Apache Airflow, Storybook. You will build features with Technical Documentation and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Airflow",
+      "Risk Management",
+      "Storybook",
+      "Technical Documentation"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Technical Documentation, SolidJS. You will build features with SolidJS and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "SolidJS",
+      "Technical Documentation"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Redis, DynamoDB, A/B Testing, Data Analysis, Statistics. You will build features with Statistics and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "A/B Testing",
+      "Data Analysis",
+      "DynamoDB",
+      "Redis",
+      "Statistics"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: MySQL, Nginx, Performance Optimization, Data Structures, Capacitor, Networking. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Capacitor",
+      "Data Structures",
+      "MySQL",
+      "Networking",
+      "Nginx",
+      "Performance Optimization"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Flutter, Selenium, Cassandra. You will build features with Selenium and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cassandra",
+      "Flutter",
+      "Selenium"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Symfony, Web Components. You will build features with Web Components and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Symfony",
+      "Web Components"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Attention to Detail, test plan, Product Management. You will build features with Attention to Detail and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Attention to Detail",
+      "Product Management",
+      "Test Planning"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Statistics, SQL, CI/CD. You will build features with Statistics and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "CI/CD",
+      "SQL",
+      "Statistics"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Postman, Elixir, Feature Engineering, React, jQuery, Empathy. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Elixir",
+      "Empathy",
+      "Feature Engineering",
+      "Postman",
+      "React",
+      "jQuery"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: SIEM, Redis, Attention to Detail, Banking, Zero Trust. You will build features with Banking and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Attention to Detail",
+      "Banking",
+      "Redis",
+      "SIEM",
+      "Zero Trust"
+    ]
+  },
+  {
+    "text": "Experience with cloud-based platforms is a plus but not required. You may react to incidents quickly, but no specific framework is required. Strong verbal and written abilities are expected. The role involves leading teams and managing delivery.",
+    "expected": []
+  },
+  {
+    "text": "Strong verbal and written abilities are expected. You may react to incidents quickly, but no specific framework is required. We need someone who can design scalable systems and solve business problems. You will work across time zones and adjust to change.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Next.js, Feature Store, BDD, Apache Kafka, Prometheus, Data Structures. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Kafka",
+      "BDD",
+      "Data Structures",
+      "Feature Store",
+      "Next.js",
+      "Prometheus"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Feature Engineering, gRPC, GitHub, ETL. You will build features with Feature Engineering and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "ETL",
+      "Feature Engineering",
+      "GitHub",
+      "gRPC"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Laravel, Multimodal AI, React Native, KPI Tracking. You will build features with React Native and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "KPI Tracking",
+      "Laravel",
+      "Multimodal AI",
+      "React Native"
+    ]
+  },
+  {
+    "text": "You may react to incidents quickly, but no specific framework is required. Experience with cloud-based platforms is a plus but not required. We will go to market in Q3 and need a product-minded engineer. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Java, Identity Management, DNS, Requirements Gathering. You will build features with Requirements Gathering and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "DNS",
+      "Identity Management",
+      "Java",
+      "Requirements Gathering"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: reinforcement learning, KPI Tracking, ps1, AWS, Responsive Design. You will build features with KPI Tracking and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "AWS",
+      "KPI Tracking",
+      "PowerShell",
+      "Reinforcement Learning",
+      "Responsive Design"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: UX Design, Linux, Google Sheets, Banking. You will build features with Linux and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Banking",
+      "Google Sheets",
+      "Linux",
+      "UX Design"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Retail, Penetration Testing, Natural Language Processing, Ruby on Rails, Roadmapping. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Natural Language Processing",
+      "Penetration Testing",
+      "Retail",
+      "Roadmapping",
+      "Ruby on Rails"
+    ]
+  },
+  {
+    "text": "Strong verbal and written abilities are expected. You may react to incidents quickly, but no specific framework is required. You will work across time zones and adjust to change. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "You may react to incidents quickly, but no specific framework is required. Experience with cloud-based platforms is a plus but not required. We will go to market in Q3 and need a product-minded engineer. We will go to market in Q3 and need a product-minded engineer.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Forecasting, Algorithms, Pharma, QA, Roadmapping. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Algorithms",
+      "Forecasting",
+      "Pharma",
+      "QA",
+      "Roadmapping"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Nginx, Solidity, TimescaleDB, Data Structures. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Structures",
+      "Nginx",
+      "Solidity",
+      "TimescaleDB"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Multimodal AI, Apache Spark. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Apache Spark",
+      "Multimodal AI"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Cost Optimization, FastAPI, Kotlin Multiplatform, Pandas, OWASP, Excel. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cost Optimization",
+      "Excel",
+      "FastAPI",
+      "Kotlin Multiplatform",
+      "OWASP",
+      "Pandas"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Identity Management, Solidity, Integration Testing. You will build features with Integration Testing and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Identity Management",
+      "Integration Testing",
+      "Solidity"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Dart, Spring Boot, Ionic, Vulnerability Assessment, Supabase. You will build features with Spring Boot and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Dart",
+      "Ionic",
+      "Spring Boot",
+      "Supabase",
+      "Vulnerability Assessment"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Confluence, Xamarin. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Confluence",
+      "Xamarin"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: TypeScript, Identity Management, Marketing, Kubernetes. You will build features with Kubernetes and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Identity Management",
+      "Kubernetes",
+      "Marketing",
+      "TypeScript"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Hadoop, Next.js, Critical Thinking. You will build features with Next.js and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Critical Thinking",
+      "Hadoop",
+      "Next.js"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Attention to Detail, GraphQL, Leadership, Tableau. You will build features with Leadership and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Attention to Detail",
+      "GraphQL",
+      "Leadership",
+      "Tableau"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Business Intelligence, Pytest, Cloud Security, Critical Thinking, Edge Computing. Experience with cloud-based platforms is a plus but not required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Business Intelligence",
+      "Cloud Security",
+      "Critical Thinking",
+      "Edge Computing",
+      "Pytest"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Code Review, Scrum, VBA, Code Quality, JWT. You will build features with JWT and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Code Quality",
+      "Code Review",
+      "JWT",
+      "Scrum",
+      "VBA"
+    ]
+  },
+  {
+    "text": "Strong verbal and written abilities are expected. We need someone who can design scalable systems and solve business problems. The role involves leading teams and managing delivery. You will work across time zones and adjust to change.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Edge Computing, React Native. You will build features with React Native and work with data. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Edge Computing",
+      "React Native"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: IoT, Flask, Symfony. You will build features with Flask and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Flask",
+      "IoT",
+      "Symfony"
+    ]
+  },
+  {
+    "text": "The role involves leading teams and managing delivery. You may react to incidents quickly, but no specific framework is required. Strong verbal and written abilities are expected. You will work across time zones and adjust to change.",
+    "expected": []
+  },
+  {
+    "text": "You may react to incidents quickly, but no specific framework is required. The role involves leading teams and managing delivery. Experience with cloud-based platforms is a plus but not required. We will go to market in Q3 and need a product-minded engineer.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: PyTorch, Prompt Engineering, Julia, gin gonic, spreadsheets. You will build features with PyTorch and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Excel",
+      "Gin",
+      "Julia",
+      "Prompt Engineering",
+      "PyTorch"
+    ]
+  },
+  {
+    "text": "The role involves leading teams and managing delivery. You will work across time zones and adjust to change. Experience with cloud-based platforms is a plus but not required. Strong verbal and written abilities are expected.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Scrum, ClickHouse, TensorFlow, Elixir, Swift, C. You will build features with Swift and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "C",
+      "ClickHouse",
+      "Elixir",
+      "Scrum",
+      "Swift",
+      "TensorFlow"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Elixir, Algorithms, E-commerce, CouchDB. You will build features with CouchDB and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Algorithms",
+      "CouchDB",
+      "E-commerce",
+      "Elixir"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Flask, EdTech, Java, Cypress, Jest, DNS. You will build features with Jest and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cypress",
+      "DNS",
+      "EdTech",
+      "Flask",
+      "Java",
+      "Jest"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Hadoop, SASS, JWT, Hugging Face, OWASP. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Hadoop",
+      "Hugging Face",
+      "JWT",
+      "OWASP",
+      "SASS"
+    ]
+  },
+  {
+    "text": "You may react to incidents quickly, but no specific framework is required. The role involves leading teams and managing delivery. Experience with cloud-based platforms is a plus but not required. We will go to market in Q3 and need a product-minded engineer.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Hadoop, Perl, Business Analysis, Performance Optimization. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Business Analysis",
+      "Hadoop",
+      "Performance Optimization",
+      "Perl"
+    ]
+  },
+  {
+    "text": "The role involves leading teams and managing delivery. You will work across time zones and adjust to change. We need someone who can design scalable systems and solve business problems. You will work across time zones and adjust to change.",
+    "expected": []
+  },
+  {
+    "text": "You will work across time zones and adjust to change. We will go to market in Q3 and need a product-minded engineer. Experience with cloud-based platforms is a plus but not required. You will work across time zones and adjust to change.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Swift, data science, banking systems. You will build features with data science and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Banking",
+      "Data Science",
+      "Swift"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Hadoop, product management, Insurance, Decision Making, Ruby. You will build features with Ruby and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Decision Making",
+      "Hadoop",
+      "Insurance",
+      "Product Management",
+      "Ruby"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Model Deployment, Xamarin, Test Planning, Time Management, Attention to Detail, Snowflake. You will build features with Snowflake and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Attention to Detail",
+      "Model Deployment",
+      "Snowflake",
+      "Test Planning",
+      "Time Management",
+      "Xamarin"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Swift, Manufacturing, Pytest, Leadership, Jest. You will build features with Manufacturing and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Jest",
+      "Leadership",
+      "Manufacturing",
+      "Pytest",
+      "Swift"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Creativity, Nginx, Stakeholder Management. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Creativity",
+      "Nginx",
+      "Stakeholder Management"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Blockchain, Scrum, Symfony, JWT, MLOps. You will build features with Blockchain and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Blockchain",
+      "JWT",
+      "MLOps",
+      "Scrum",
+      "Symfony"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Debugging, SQL Server, Generative AI, Databricks, vulnerability scanning. You will build features with vulnerability scanning and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Databricks",
+      "Debugging",
+      "Generative AI",
+      "SQL Server",
+      "Vulnerability Assessment"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Budgeting, Vulnerability Assessment, Redux, Storybook. You will build features with Redux and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Budgeting",
+      "Redux",
+      "Storybook",
+      "Vulnerability Assessment"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Data Governance, Threat Modeling, Customer Success, Django, Identity Management, EdTech. You will build features with EdTech and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Customer Success",
+      "Data Governance",
+      "Django",
+      "EdTech",
+      "Identity Management",
+      "Threat Modeling"
+    ]
+  },
+  {
+    "text": "We need someone who can design scalable systems and solve business problems. Experience with cloud-based platforms is a plus but not required. We will go to market in Q3 and need a product-minded engineer. Strong verbal and written abilities are expected.",
+    "expected": []
+  },
+  {
+    "text": "Experience with cloud-based platforms is a plus but not required. We will go to market in Q3 and need a product-minded engineer. We need someone who can design scalable systems and solve business problems. Strong verbal and written abilities are expected.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Gatsby, FastAPI, Ruby. You will build features with Ruby and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "FastAPI",
+      "Gatsby",
+      "Ruby"
+    ]
+  },
+  {
+    "text": "You will work across time zones and adjust to change. The role involves leading teams and managing delivery. Experience with cloud-based platforms is a plus but not required. We will go to market in Q3 and need a product-minded engineer.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Technical Documentation, Cypress, Jira, Nginx, Svelte. You will build features with Technical Documentation and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Cypress",
+      "Jira",
+      "Nginx",
+      "Svelte",
+      "Technical Documentation"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: R Programming, C#. You will build features with R Programming and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "C#",
+      "R Programming"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: C#, Edge Computing, Power BI, DynamoDB, Cypress, Astro. You will build features with DynamoDB and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Astro",
+      "C#",
+      "Cypress",
+      "DynamoDB",
+      "Edge Computing",
+      "Power BI"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Power BI, Grafana, Business Intelligence, Identity Management, Experimentation, MLOps. You will build features with Grafana and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Business Intelligence",
+      "Experimentation",
+      "Grafana",
+      "Identity Management",
+      "MLOps",
+      "Power BI"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Excel, Scala, Neo4j, Grafana, Figma, NumPy. You will build features with Excel and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Excel",
+      "Figma",
+      "Grafana",
+      "Neo4j",
+      "NumPy",
+      "Scala"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Azure, Retrieval Augmented Generation, Assembly, Android. You will build features with Retrieval Augmented Generation and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Android",
+      "Assembly",
+      "Azure",
+      "Retrieval Augmented Generation"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Statistics, Multimodal AI, Data Quality, Google Sheets, .NET. You will build features with Multimodal AI and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      ".NET",
+      "Data Quality",
+      "Google Sheets",
+      "Multimodal AI",
+      "Statistics"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: QA, Penetration Testing, troubleshooting. You will build features with QA and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Debugging",
+      "Penetration Testing",
+      "QA"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Healthcare, Azure, Design Patterns. You will build features with Azure and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Azure",
+      "Design Patterns",
+      "Healthcare"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Confluence, Snowflake, Express.js, Ruby on Rails, Logistics, NumPy. You will build features with Confluence and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Confluence",
+      "Express.js",
+      "Logistics",
+      "NumPy",
+      "Ruby on Rails",
+      "Snowflake"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: NestJS, Media. You will build features with NestJS and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Media",
+      "NestJS"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: SQL Server, OAuth, lora, PostgreSQL. You will build features with OAuth and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Fine-tuning",
+      "OAuth",
+      "PostgreSQL",
+      "SQL Server"
+    ]
+  },
+  {
+    "text": "We will go to market in Q3 and need a product-minded engineer. You will work across time zones and adjust to change. Experience with cloud-based platforms is a plus but not required. You may react to incidents quickly, but no specific framework is required.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Adaptability, FastAPI, Regression Testing, OWASP, Elasticsearch, Agile. You will build features with Agile and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Adaptability",
+      "Agile",
+      "Elasticsearch",
+      "FastAPI",
+      "OWASP",
+      "Regression Testing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: React, Excel, Kotlin, Go, Pandas, Node.js. You will build features with Kotlin and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Excel",
+      "Go",
+      "Kotlin",
+      "Node.js",
+      "Pandas",
+      "React"
+    ]
+  },
+  {
+    "text": "Experience with cloud-based platforms is a plus but not required. Strong verbal and written abilities are expected. We need someone who can design scalable systems and solve business problems. The role involves leading teams and managing delivery.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Apache Spark, Encryption, Hive, Angular, Product Management. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Angular",
+      "Apache Spark",
+      "Encryption",
+      "Hive",
+      "Product Management"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Statistics, Decision Making. You will build features with Statistics and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Decision Making",
+      "Statistics"
+    ]
+  },
+  {
+    "text": "You will work across time zones and adjust to change. You may react to incidents quickly, but no specific framework is required. Experience with cloud-based platforms is a plus but not required. Strong verbal and written abilities are expected.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Next.js, Collaboration, Oracle Database, Manufacturing. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Collaboration",
+      "Manufacturing",
+      "Next.js",
+      "Oracle Database"
+    ]
+  },
+  {
+    "text": "We need strong communication skills and language proficiency.",
+    "expected": [
+      "Communication"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Gatsby, Reinforcement Learning, CouchDB. You will build features with Reinforcement Learning and work with data. You will work across time zones and adjust to change. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "CouchDB",
+      "Gatsby",
+      "Reinforcement Learning"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Perl, NumPy. You will build features with NumPy and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "NumPy",
+      "Perl"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Ruby on Rails, REST API, Presentation Skills. You will build features with Ruby on Rails and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Presentation Skills",
+      "REST API",
+      "Ruby on Rails"
+    ]
+  },
+  {
+    "text": "We will go to market in Q3 and need a product-minded engineer. The role involves leading teams and managing delivery. Experience with cloud-based platforms is a plus but not required. You may react to incidents quickly, but no specific framework is required.",
+    "expected": []
+  },
+  {
+    "text": "You will work across time zones and adjust to change. You may react to incidents quickly, but no specific framework is required. We need someone who can design scalable systems and solve business problems. The role involves leading teams and managing delivery.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Flink, NestJS, Trino, E-commerce, MongoDB. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "E-commerce",
+      "Flink",
+      "MongoDB",
+      "NestJS",
+      "Trino"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Insurance, Regression Testing, PyTorch. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Insurance",
+      "PyTorch",
+      "Regression Testing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Data Governance, Dart, Redis, Telecommunications. You will build features with Dart and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Dart",
+      "Data Governance",
+      "Redis",
+      "Telecommunications"
+    ]
+  },
+  {
+    "text": "The role involves leading teams and managing delivery. Experience with cloud-based platforms is a plus but not required. Strong verbal and written abilities are expected. Experience with cloud-based platforms is a plus but not required.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Data Analysis, Data Science, Presentation Skills, DynamoDB, Rust. You will build features with Data Analysis and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Analysis",
+      "Data Science",
+      "DynamoDB",
+      "Presentation Skills",
+      "Rust"
+    ]
+  },
+  {
+    "text": "You will work across time zones and adjust to change. Strong verbal and written abilities are expected. Experience with cloud-based platforms is a plus but not required. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Azure, Project Management, JWT, MongoDB, gRPC. You will build features with Project Management and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Azure",
+      "JWT",
+      "MongoDB",
+      "Project Management",
+      "gRPC"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Ruby, C, React Native, SEO, Solidity, Pandas. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "C",
+      "Pandas",
+      "React Native",
+      "Ruby",
+      "SEO",
+      "Solidity"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Cassandra, split testing. You will build features with split testing and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "A/B Testing",
+      "Cassandra"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Astro, Logistics, MySQL, ASP.NET Core. You will build features with ASP.NET Core and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "ASP.NET Core",
+      "Astro",
+      "Logistics",
+      "MySQL"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Reinforcement Learning, Jenkins, Feature Store, Threat Modeling. You will build features with Threat Modeling and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Feature Store",
+      "Jenkins",
+      "Reinforcement Learning",
+      "Threat Modeling"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Manufacturing, Vulnerability Assessment, Linux, Scikit-learn. You will build features with Manufacturing and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Linux",
+      "Manufacturing",
+      "Scikit-learn",
+      "Vulnerability Assessment"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: API Testing, A/B Testing, OAuth, Message Queues, Fiber, Regression Testing. You will build features with Regression Testing and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "A/B Testing",
+      "API Testing",
+      "Fiber",
+      "Message Queues",
+      "OAuth",
+      "Regression Testing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Empathy, astro framework, IAM, OWASP. You will build features with IAM and work with data. We will go to market in Q3 and need a product-minded engineer. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Astro",
+      "Empathy",
+      "IAM",
+      "OWASP"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Redux, JavaScript, Natural Language Processing, Creativity, Jira, Responsible AI. You will build features with Natural Language Processing and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Creativity",
+      "JavaScript",
+      "Jira",
+      "Natural Language Processing",
+      "Redux",
+      "Responsible AI"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Automotive, React Native. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Automotive",
+      "React Native"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Kotlin, dbt. You will build features with dbt and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Kotlin",
+      "dbt"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: Elixir, Regression Testing. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Elixir",
+      "Regression Testing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Data Analysis, Python, Refactoring, Selenium. You will build features with Python and work with data. You may react to incidents quickly, but no specific framework is required. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Analysis",
+      "Python",
+      "Refactoring",
+      "Selenium"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Data Quality, Regression Testing. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Quality",
+      "Regression Testing"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Gatsby, Responsive Design, Firebase, IoT, Git. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Firebase",
+      "Gatsby",
+      "Git",
+      "IoT",
+      "Responsive Design"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: quality assurance, Business Analysis, ClickHouse, Firebase. You will build features with Firebase and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Business Analysis",
+      "ClickHouse",
+      "Firebase",
+      "QA"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Redshift, Product Management, Bash, Vulnerability Assessment, Debugging. You will build features with Product Management and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Bash",
+      "Debugging",
+      "Product Management",
+      "Redshift",
+      "Vulnerability Assessment"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Oracle Database, Neo4j, Vector Database, Node.js. You will build features with Node.js and work with data. The role involves leading teams and managing delivery. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Neo4j",
+      "Node.js",
+      "Oracle Database",
+      "Vector Database"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Regression Testing, Metaverse, Data Governance, Supabase, Process Improvement. You will build features with Data Governance and work with data. Strong verbal and written abilities are expected. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Governance",
+      "Metaverse",
+      "Process Improvement",
+      "Regression Testing",
+      "Supabase"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our commerce team. Required skills: Test Planning, IoT, Collaboration, Responsible AI. You will build features with IoT and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Collaboration",
+      "IoT",
+      "Responsible AI",
+      "Test Planning"
+    ]
+  },
+  {
+    "text": "We will go to market in Q3 and need a product-minded engineer. We need someone who can design scalable systems and solve business problems. Strong verbal and written abilities are expected. We need someone who can design scalable systems and solve business problems.",
+    "expected": []
+  },
+  {
+    "text": "We are hiring a software engineer to join our technology team. Required skills: dart language, Stakeholder Management, json web tokens, Load Balancing. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Dart",
+      "JWT",
+      "Load Balancing",
+      "Stakeholder Management"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our product team. Required skills: Stakeholder Management, Svelte, UI Design, Creativity, TensorFlow. You will build features with TensorFlow and work with data. We need someone who can design scalable systems and solve business problems. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Creativity",
+      "Stakeholder Management",
+      "Svelte",
+      "TensorFlow",
+      "UI Design"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our platform team. Required skills: Embeddings, Lua, Teamwork, Scala, Data Quality, SIEM. You will build features with Teamwork and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "Data Quality",
+      "Embeddings",
+      "Lua",
+      "SIEM",
+      "Scala",
+      "Teamwork"
+    ]
+  },
+  {
+    "text": "We are hiring a software engineer to join our engineering team. Required skills: Algorithms, AWS. You will build features with AWS and work with data. We ask for relevant experience and a degree in a related field.",
+    "expected": [
+      "AWS",
+      "Algorithms"
+    ]
+  }
+]

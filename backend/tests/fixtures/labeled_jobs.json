@@ -1,0 +1,149 @@
+[
+  {
+    "text": "Looking for a Java developer with experience in Spring Boot, REST APIs, PostgreSQL, Docker, Git and cloud technologies.",
+    "expected": [
+      "Cloud Computing",
+      "Docker",
+      "Git",
+      "Java",
+      "PostgreSQL",
+      "REST API",
+      "Spring Boot"
+    ]
+  },
+  {
+    "text": "We need a data scientist who is strong in Python, Pandas, NumPy, scikit-learn and machine learning. Experience with SQL is required.",
+    "expected": [
+      "Machine Learning",
+      "NumPy",
+      "Pandas",
+      "Python",
+      "SQL",
+      "Scikit-learn"
+    ]
+  },
+  {
+    "text": "Frontend engineer needed. Must know ReactJS, TypeScript, HTML, CSS and Redux. Tailwind CSS is a plus.",
+    "expected": [
+      "CSS",
+      "HTML",
+      "React",
+      "Redux",
+      "Tailwind CSS",
+      "TypeScript"
+    ]
+  },
+  {
+    "text": "Design and operate our data pipelines. You will use Apache Airflow, dbt, Snowflake and Python. SQL is essential.",
+    "expected": [
+      "Apache Airflow",
+      "Python",
+      "SQL",
+      "Snowflake",
+      "dbt"
+    ]
+  },
+  {
+    "text": "Build and run cloud infrastructure with AWS, Terraform, Kubernetes, Helm and Docker. Strong Linux and bash skills required.",
+    "expected": [
+      "AWS",
+      "Bash",
+      "Cloud Computing",
+      "Docker",
+      "Helm",
+      "Kubernetes",
+      "Linux",
+      "Terraform"
+    ]
+  },
+  {
+    "text": "The analyst will build dashboards in Power BI and Tableau, write SQL queries, clean data and explain A/B testing results to stakeholders.",
+    "expected": [
+      "A/B Testing",
+      "Data Cleaning",
+      "Data Visualization",
+      "Power BI",
+      "SQL",
+      "Tableau"
+    ]
+  },
+  {
+    "text": "We are hiring a backend engineer with Node.js, Express.js, MongoDB, Redis and GraphQL experience. Knowledge of CI/CD and Git is expected.",
+    "expected": [
+      "CI/CD",
+      "Express.js",
+      "Git",
+      "GraphQL",
+      "MongoDB",
+      "Node.js",
+      "Redis"
+    ]
+  },
+  {
+    "text": "Machine learning engineer to deploy PyTorch models on Kubernetes. You will work with LLMs, Hugging Face and MLOps tooling on AWS.",
+    "expected": [
+      "AWS",
+      "Hugging Face",
+      "Kubernetes",
+      "Large Language Models",
+      "MLOps",
+      "Machine Learning",
+      "PyTorch"
+    ]
+  },
+  {
+    "text": "QA engineer with test automation experience in Selenium, Cypress and Postman. Unit testing and Jira are part of the daily workflow.",
+    "expected": [
+      "Cypress",
+      "Jira",
+      "Postman",
+      "QA",
+      "Selenium",
+      "Test Automation",
+      "Unit Testing"
+    ]
+  },
+  {
+    "text": "Security engineer with OWASP knowledge. You will review authentication flows, work with OAuth and JWT, and support penetration testing.",
+    "expected": [
+      "JWT",
+      "OAuth",
+      "OWASP",
+      "Penetration Testing"
+    ]
+  },
+  {
+    "text": "We will go to market in Q3 and need a product-minded engineer. You may react to incidents, but no specific framework is required.",
+    "expected": []
+  },
+  {
+    "text": "Our team needs someone who can design scalable systems. You will use Java, Spring Boot, Kafka and microservices. Knowledge of SQL and Postgres helps.",
+    "expected": [
+      "Apache Kafka",
+      "Java",
+      "Microservices",
+      "PostgreSQL",
+      "SQL",
+      "Spring Boot"
+    ]
+  },
+  {
+    "text": "This role is for a Python developer. Django, Flask and FastAPI experience is welcome. You should know Git and unit testing.",
+    "expected": [
+      "Django",
+      "FastAPI",
+      "Flask",
+      "Git",
+      "Python",
+      "Unit Testing"
+    ]
+  },
+  {
+    "text": "Join us as an android developer. You will build features in Kotlin, use REST APIs and Android SDK, and work with the design team.",
+    "expected": [
+      "Android",
+      "Kotlin",
+      "REST API"
+    ]
+  }
+]

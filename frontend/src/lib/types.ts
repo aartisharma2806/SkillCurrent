@@ -1,0 +1,326 @@
+export type User = {
+  id: number
+  name: string
+  email: string
+  role: string
+  experience_level: string
+  education?: string | null
+  preferred_role?: string | null
+  preferred_location?: string | null
+  career_goals?: string | null
+  created_at: string
+}
+
+export type UserSkill = {
+  id: number
+  skill_id: number
+  skill_name: string
+  category: string
+  proficiency: string
+}
+
+export type SkillCatalogueItem = {
+  id: number
+  canonical_name: string
+  category: string
+  difficulty: number
+  aliases: string[]
+  listing_count: number
+}
+
+export type JobSkill = {
+  skill_id: number
+  skill_name: string
+  category: string
+  original_phrase: string
+  confidence: number
+  method: string
+}
+
+export type Job = {
+  id: number
+  title: string
+  role: string | null
+  company: string | null
+  location: string | null
+  experience_level: string | null
+  employment_type: string | null
+  posted_at: string | null
+  collected_at: string | null
+  source_url: string | null
+  is_sample: boolean
+  source_name: string | null
+  extraction_done: boolean
+  skills: string[]
+}
+
+export type JobDetail = Job & { description: string; extracted: JobSkill[] }
+
+export type DemandRow = {
+  skill_id: number
+  skill_name: string
+  category: string
+  count: number
+  demand_percentage: number
+  previous_percentage: number | null
+  change_pp: number | null
+  change_percentage: number | null
+}
+
+export type DemandResponse = {
+  sample_size: number
+  previous_sample: number
+  comparison_basis: string
+  date_range: { from: string | null; to: string | null }
+  items: DemandRow[]
+  categories: { name: string; count: number }[]
+  roles: { name: string; count: number }[]
+  locations: { name: string; count: number }[]
+  experience_levels: { name: string; count: number }[]
+  monthly: { period: string; listings: number; skills: number }[]
+  limitations: string
+}
+
+export type Overview = {
+  summary: {
+    total_listings: number
+    unique_skills: number
+    taxonomy_skills: number
+    roles_analysed: number
+    sources: number
+    latest_listing: string | null
+    earliest_listing: string | null
+    last_update: string | null
+    sample_listings: number
+    real_listings: number
+    avg_skills_per_listing: number
+    data_kind: string
+  }
+  sample_size: number
+  date_range: { from: string | null; to: string | null }
+  top_skills: DemandRow[]
+  breakdown: {
+    categories: { name: string; count: number }[]
+    roles: { name: string; count: number }[]
+    locations: { name: string; count: number }[]
+    experience_levels: { name: string; count: number }[]
+    monthly: { period: string; listings: number; skills: number }[]
+  }
+  top_series: { skill_id: number; skill_name: string; points: TrendPoint[] }[]
+  emerging_highlights: EmergingSkill[]
+  limitations: string
+}
+
+export type TrendPoint = {
+  period: string
+  demand_percentage: number
+  count: number
+  sample_size: number
+}
+
+export type EmergingSkill = {
+  skill_id: number
+  skill_name: string
+  category: string
+  recent_percentage: number
+  previous_percentage: number
+  change_pp: number
+  growth_pct: number | null
+  recent_sample: number
+  previous_sample: number
+  recent_count: number
+  previous_count: number
+  status: 'emerging' | 'new' | 'declining' | 'stable'
+  explanation: string
+}
+
+export type EmergingResponse = {
+  items: EmergingSkill[]
+  window_recent: { start: string; end: string; sample: number }
+  window_previous: { start: string; end: string; sample: number }
+  min_sample_threshold: number
+  limitations: string
+}
+
+export type GraphNode = { id: number; label: string; category: string; listing_count: number }
+export type GraphEdge = { source: number; target: number; co_occurrence: number; strength: number }
+export type GraphResponse = { nodes: GraphNode[]; edges: GraphEdge[]; sample_size: number; method: string }
+
+export type GraphMetrics = {
+  nodes: number
+  edges: number
+  density: number
+  communities: string[][]
+  top_bridges: { skill: string; centrality: number }[]
+}
+
+export type RelatedSkill = {
+  skill_id: number
+  skill_name: string
+  category: string
+  co_occurrence: number
+  strength: number
+  confidence_pct: number
+  lift: number
+}
+
+export type GapItem = {
+  skill_id: number
+  skill_name: string
+  category: string
+  gap_level: string
+  priority: string | null
+  tier?: string
+  requirement_frequency: number
+  priority_score: number
+  explanation: string
+  proficiency?: string | null
+  demand_percentage: number
+  listing_count: number
+  related_to_owned: string[]
+}
+
+export type GapAnalysis = {
+  target_id: number
+  role_name: string
+  role_sample_size: number
+  coverage_score: number
+  data_profile?: {
+    sample_size: number
+    sources: { source_name: string; record_count: number; data_kind: string; last_imported_at: string | null }[]
+    source_names: string[]
+    posted_range: { from: string | null; to: string | null }
+    last_updated: string | null
+    data_kind: string
+  }
+  coverage_breakdown: {
+    requirements_considered: number
+    possessed: number
+    insufficient: number
+    missing: number
+    weighted_strength: number
+    total_requirement_frequency: number
+    min_requirement_frequency: number
+  }
+  possessed: GapItem[]
+  insufficient: GapItem[]
+  missing: GapItem[]
+  priorities: { high: GapItem[]; medium: GapItem[]; low: GapItem[] }
+  methodology: string
+  limitations: string
+}
+
+export type CareerTarget = {
+  id: number
+  role_name: string
+  notes: string | null
+  last_coverage: number | null
+  last_analyzed_at: string | null
+  created_at: string
+}
+
+export type RoleOverview = {
+  role_name: string
+  listing_count: number
+  sources?: string[]
+  posted_range?: { from: string | null; to: string | null }
+  last_updated?: string | null
+  top_skills: { skill_id: number; skill_name: string; category: string; frequency: number; listing_count: number }[]
+  experience_levels: { name: string; count: number }[]
+}
+
+export type PlanItem = {
+  id: number
+  skill_id: number
+  skill_name: string
+  category: string
+  priority: string
+  status: string
+  stage?: string | null
+  roadmap_order?: number | null
+  target_date: string | null
+  estimated_hours?: number | null
+  prerequisites?: string[]
+  resources?: { title: string; url: string; type: string }[]
+  milestones?: string[]
+  project?: string | null
+  notes: string | null
+}
+
+export type Plan = {
+  id: number
+  title: string
+  role_name: string | null
+  target_id: number | null
+  status: string
+  target_date: string | null
+  notes: string | null
+  created_at: string
+  progress_pct: number
+  items: PlanItem[]
+}
+
+export type SourcesResponse = {
+  sources: {
+    id: number
+    source_name: string
+    source_type: string
+    status: string
+    data_kind: string
+    description: string | null
+    adapter: string | null
+    endpoint_url: string | null
+    enabled: boolean
+    record_count: number
+    last_imported_at: string | null
+    duplicates_blocked: number
+    posted_range: { from: string | null; to: string | null }
+    quality: { missing_location: number }
+  }[]
+  quality: {
+    total_listings: number
+    duplicates_blocked: number
+    missing_descriptions: number
+    missing_posted_dates: number
+    missing_location: number
+    missing_source_url: number
+    missing_role?: number
+    missing_roles?: number
+    missing_experience_level?: number
+    missing_experience_levels?: number
+    listings_without_skills: number
+    average_skills_per_listing: number
+    average_confidence: number
+    source_distribution: { name: string; count: number }[]
+    skill_coverage_pct: number
+    sample_listings?: number
+    real_listings?: number
+    synthetic_data?: boolean
+    has_synthetic_data?: boolean
+    synthetic_share_pct?: number
+    data_kind?: string
+    latest_listing?: string | null
+    earliest_listing?: string | null
+    last_update?: string | null
+    days_since_latest_listing?: number | null
+    historical_data_available?: boolean
+    has_historical_data?: boolean
+    distinct_periods?: number
+    months_covered?: number
+    insufficient_sample_sizes?: number
+    insufficient_sample_roles?: { role: string; listing_count: number; threshold: number }[]
+    roles_with_insufficient_sample?: { role: string; listing_count: number; threshold: number }[]
+    small_sample_roles?: { role: string; listing_count: number; threshold: number }[]
+    min_role_sample_threshold?: number
+    total_sample_sufficient?: boolean
+    roles_analysed?: number
+    freshness?: { latest_listing: string | null; earliest_listing: string | null; last_updated: string | null; days_since_latest_listing: number | null }
+  }
+}
+
+export type Comparison = {
+  roles: ({ role_name: string; listing_count: number; experience_levels: { name: string; count: number }[]; skills: RoleOverview['top_skills'] })[]
+  shared_skills: { skill_name: string; frequencies: Record<string, number> }[]
+  unique_skills: Record<string, { skill_name: string; frequency: number; listing_count: number }[]>
+  methodology: string
+}
