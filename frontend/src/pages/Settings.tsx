@@ -5,6 +5,7 @@ import { useAsync } from '../lib/useAsync'
 import { useAuth } from '../lib/auth'
 import { SkillsEditor } from '../components/SkillsEditor'
 import { Badge, Card, CardHeader, ErrorNote, PageHeader, Spinner } from '../components/ui'
+import { Link } from 'react-router-dom'
 
 const EXPERIENCE = ['intern', 'entry', 'mid', 'senior', 'lead']
 
@@ -83,11 +84,19 @@ export default function SettingsPage() {
 
   return (
     <div className="animate-in">
-      <PageHeader title="Settings" description="Your profile drives the career gap analysis and the recommended skills." />
+      <PageHeader
+        title="Profile & Settings"
+        description="Your profile powers your gap analysis and your roadmap."
+        actions={
+          <Link to="/sources" className="btn-ghost">
+            Data Sources
+          </Link>
+        }
+      />
 
       <ErrorNote error={error} />
       {message && (
-        <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+        <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
           {message}
         </div>
       )}
@@ -111,7 +120,7 @@ export default function SettingsPage() {
             </label>
             <label className="block">
               <span className="label">Email</span>
-              <input className="input bg-navy-50 text-navy-400" value={user?.email ?? ''} disabled />
+              <input className="input bg-[#111D32]/5 text-navy-400" value={user?.email ?? ''} disabled />
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block">
@@ -219,7 +228,7 @@ export default function SettingsPage() {
                 <button className="btn-ghost" disabled={busy}>
                   Update password
                 </button>
-                <button type="button" className="text-xs font-medium text-rose-600 hover:underline" onClick={logout}>
+                <button type="button" className="text-xs font-medium text-rose-400 hover:underline" onClick={logout}>
                   Sign out
                 </button>
               </div>

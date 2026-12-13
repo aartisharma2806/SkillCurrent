@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     setToken(null)
     setUser(null)
-    location.assign('/login')
+    location.assign('/')
   }, [])
 
   const value = useMemo(

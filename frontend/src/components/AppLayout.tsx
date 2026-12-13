@@ -1,96 +1,171 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  BarChart3,
-  Bell,
-  BookOpenCheck,
+  BookMarked,
   BriefcaseBusiness,
+  Compass,
   Database,
   GraduationCap,
   LayoutDashboard,
-  LineChart,
   LogOut,
   Menu,
   Network,
   Search,
   Settings,
-  Sparkles,
   Target,
-  Users,
+  TrendingUp,
   X,
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { get } from '../lib/api'
 import type { Overview } from '../lib/types'
+import { Brand } from './Brand'
 
-const NAV = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard },
-  { to: '/jobs', label: 'Job Listings', icon: BriefcaseBusiness },
-  { to: '/demand', label: 'Skill Demand', icon: BarChart3 },
-  { to: '/emerging', label: 'Emerging Skills', icon: Sparkles },
-  { to: '/relationships', label: 'Skill Relationships', icon: Network },
-  { to: '/career', label: 'Career Analysis', icon: Target },
-  { to: '/roles', label: 'Target Roles', icon: Users },
-  { to: '/planner', label: 'Learning Planner', icon: GraduationCap },
-  { to: '/plans', label: 'Saved Plans', icon: BookOpenCheck },
-  { to: '/sources', label: 'Data Sources', icon: Database },
-  { to: '/settings', label: 'Settings', icon: Settings },
+const GROUPS = [
+  {
+    label: 'Your dashboard',
+    items: [
+      { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+      { to: '/jobs', label: 'Explore Jobs', icon: BriefcaseBusiness },
+      { to: '/demand', label: 'Skill Trends', icon: TrendingUp },
+      { to: '/career', label: 'Career Analysis', icon: Target },
+      { to: '/roles', label: 'Target Roles', icon: Compass },
+    ],
+  },
+  {
+    label: 'Your learning',
+    items: [
+      { to: '/relationships', label: 'Skill Relationships', icon: Network },
+      { to: '/planner', label: 'My Learning Roadmap', icon: GraduationCap },
+      { to: '/plans', label: 'Saved Plans', icon: BookMarked },
+    ],
+  },
+  {
+    label: 'Your account',
+    items: [
+      { to: '/sources', label: 'Data Sources', icon: Database },
+      { to: '/settings', label: 'Profile & Settings', icon: Settings },
+    ],
+  },
 ]
+
+function SidebarNav() {
+  return (
+    <nav className="flex h-full flex-col overflow-y-auto px-3 pb-4 pt-4" aria-label="Main navigation">
+      {GROUPS.map((group) => (
+        <div key={group.label} className="mb-4">
+          <p className="px-3 pb-1.5 text-[9.5px] font-bold uppercase tracking-[0.16em] text-navy-400">
+            {group.label}
+          </p>
+          <div className="space-y-0.5">
+            {group.items.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) =>
+                  `group relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition ${
+                    isActive
+                      ? 'bg-brand-500/15 font-semibold text-white shadow-[inset_0_0_0_1px_rgb(59_130_246/0.35)]'
+                      : 'font-medium text-navy-300 hover:bg-white/5 hover:text-white'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span
+                      className={`absolute left-0 h-5 w-[3px] rounded-r-full bg-brand-600 transition-opacity ${
+                        isActive ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
+                    <Icon
+                      size={17}
+                      className={isActive ? 'text-brand-400' : 'text-navy-400 group-hover:text-cyanx'}
+                    />
+                    <span className="truncate">{label}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      <div className="mt-auto space-y-2.5">
+        <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-transparent p-3.5">
+          <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-navy-400">Data status</p>
+          <p className="mt-1.5 text-[11px] font-medium leading-relaxed text-navy-200">
+            <SidebarStatus />
+          </p>
+        </div>
+        <Link
+          to="/career"
+          className="btn-primary flex items-center justify-center gap-1.5 text-[11.5px]"
+        >
+          <Target size={13} /> Check my skill gap
+        </Link>
+      </div>
+    </nav>
+  )
+}
+
+let statusCache: Overview | null = null
+
+function SidebarStatus() {
+  const [overview, setOverview] = useState<Overview | null>(statusCache)
+  useEffect(() => {
+    if (statusCache) return
+    get<Overview>('/overview')
+      .then((data) => {
+        statusCache = data
+        setOverview(data)
+      })
+      .catch(() => undefined)
+  }, [])
+  if (!overview) return <span className="text-navy-400">Loading data status…</span>
+  return (
+    <>
+      {overview.summary.total_listings.toLocaleString()} listings · {overview.summary.unique_skills} skills
+      <span className="mt-1 block text-[10px] font-normal text-navy-400">
+        {overview.summary.sample_listings.toLocaleString()} synthetic ·{' '}
+        {overview.summary.real_listings.toLocaleString()} imported
+      </span>
+    </>
+  )
+}
 
 export function AppLayout() {
   const { user, logout } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const [overview, setOverview] = useState<Overview | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setMobileOpen(false)
-    setNotificationsOpen(false)
     setProfileOpen(false)
   }, [location.pathname])
 
   useEffect(() => {
-    get<Overview>('/overview')
-      .then(setOverview)
-      .catch(() => undefined)
-  }, [])
-
-  useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
-        setNotificationsOpen(false)
         setProfileOpen(false)
       }
     }
-    document.addEventListener('mousedown', onClick)
-    return () => document.removeEventListener('mousedown', onClick)
-  }, [])
-
-  const notifications = useMemo(() => {
-    if (!overview) return []
-    const items = [
-      {
-        title: 'Analytics recomputed from the database',
-        body: `${overview.summary.total_listings.toLocaleString()} listings · ${overview.summary.unique_skills} skills observed.`,
-      },
-      {
-        title: 'Data kind: sample dataset',
-        body: 'Listings come from the labelled synthetic sample until a licensed source is imported.',
-      },
-    ]
-    if (overview.date_range.from) {
-      items.push({
-        title: 'Listing date range',
-        body: `${overview.date_range.from} to ${overview.date_range.to}.`,
-      })
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProfileOpen(false)
+        setMobileOpen(false)
+      }
     }
-    return items
-  }, [overview])
+    document.addEventListener('mousedown', onClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [])
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault()
@@ -98,164 +173,121 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f9fc]">
-      {/* sidebar */}
+    <div className="min-h-screen bg-[#0B1426]">
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 transform border-r border-navy-100 bg-white transition-transform duration-200 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-white/10 bg-[#0E1829] shadow-raisedDark transition-transform duration-300 lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
+        aria-label="Sidebar"
       >
-        <div className="flex h-16 items-center gap-2 border-b border-navy-100 px-5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-900 text-white">
-            <LineChart size={17} />
-          </div>
-          <div>
-            <p className="text-sm font-semibold leading-tight text-navy-900">SkillCurrent</p>
-            <p className="text-[10px] uppercase tracking-widest text-navy-400">Career intelligence</p>
-          </div>
+        <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/10 bg-[#111D32]/60 px-5">
+          <Brand to="/dashboard" />
           <button
-            className="ml-auto rounded-md p-1 text-navy-400 hover:bg-navy-50 lg:hidden"
+            className="rounded-lg p-1.5 text-navy-400 hover:bg-white/5 hover:text-white lg:hidden"
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
           >
             <X size={18} />
           </button>
         </div>
-
-        <nav className="flex h-[calc(100vh-4rem)] flex-col gap-0.5 overflow-y-auto px-3 py-4">
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
-                  isActive
-                    ? 'bg-navy-50 font-semibold text-navy-900'
-                    : 'font-medium text-navy-500 hover:bg-navy-50/70 hover:text-navy-800'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon size={17} className={isActive ? 'text-teal-600' : 'text-navy-400'} />
-                  {label}
-                </>
-              )}
-            </NavLink>
-          ))}
-          <div className="mt-auto rounded-lg border border-navy-100 bg-navy-50/60 p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">Data status</p>
-            <p className="mt-1 text-xs text-navy-500">
-              {overview
-                ? `${overview.summary.total_listings.toLocaleString()} listings · ${overview.summary.unique_skills} skills`
-                : 'Loading…'}
-            </p>
-            <p className="mt-1 text-[11px] text-navy-400">
-              {overview?.summary.data_kind === 'sample' ? 'Synthetic sample data' : 'Mixed sources'}
-            </p>
-          </div>
-        </nav>
+        <SidebarNav />
       </aside>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-30 bg-navy-900/30 lg:hidden" onClick={() => setMobileOpen(false)} />
+        <div
+          className="fixed inset-0 z-30 bg-[#050A14]/60 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
       )}
 
-      <div className="lg:pl-64">
-        {/* top bar */}
-        <header className="sticky top-0 z-20 border-b border-navy-100 bg-white/95 backdrop-blur">
-          <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
+      <div className="lg:pl-[264px]">
+        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0B1426]/85 backdrop-blur-xl">
+          <div className="flex h-[68px] items-center gap-3 px-4 sm:px-6">
             <button
-              className="rounded-md p-1.5 text-navy-500 hover:bg-navy-50 lg:hidden"
+              className="rounded-lg border border-white/10 p-1.5 text-navy-300 hover:bg-white/5 hover:text-white lg:hidden"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
             >
-              <Menu size={20} />
+              <Menu size={19} />
             </button>
 
-            <form onSubmit={submitSearch} className="relative hidden w-full max-w-md md:block">
-              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-navy-300" />
+            <form onSubmit={submitSearch} className="relative hidden w-full max-w-md md:block" role="search">
+              <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-300" />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search job titles, companies or descriptions"
-                className="input pl-9"
+                placeholder="Search jobs by title, company or skill"
+                className="input h-9 rounded-full pl-9 pr-4 text-xs"
+                aria-label="Search jobs"
               />
             </form>
 
-            {user?.preferred_role && (
-              <div className="ml-auto hidden items-center gap-2 rounded-lg border border-navy-100 bg-white px-3 py-1.5 text-xs text-navy-500 xl:flex">
-                <Target size={14} className="text-teal-600" />
-                Target role
-                <span className="font-semibold text-navy-800">{user.preferred_role}</span>
-              </div>
-            )}
+            <div className="ml-auto flex items-center gap-2 sm:gap-3">
+              {user?.preferred_role && (
+                <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-navy-300 xl:flex">
+                  <Target size={13} className="text-cyanx" />
+                  Goal
+                  <span className="max-w-[160px] truncate font-semibold text-white">{user.preferred_role}</span>
+                </div>
+              )}
 
-            <div className="ml-auto flex items-center gap-1 xl:ml-0" ref={panelRef}>
-              <div className="relative">
+              <div className="relative" ref={panelRef}>
                 <button
-                  className="relative rounded-lg p-2 text-navy-500 hover:bg-navy-50"
-                  onClick={() => {
-                    setNotificationsOpen((open) => !open)
-                    setProfileOpen(false)
-                  }}
-                  aria-label="Notifications"
+                  className="flex items-center gap-2 rounded-full py-1 pl-1 pr-1 transition hover:bg-white/5 sm:pr-2"
+                  onClick={() => setProfileOpen((open) => !open)}
+                  aria-haspopup="menu"
+                  aria-expanded={profileOpen}
                 >
-                  <Bell size={18} />
-                  {notifications.length > 0 && (
-                    <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-teal-500" />
-                  )}
-                </button>
-                {notificationsOpen && (
-                  <div className="absolute right-0 mt-2 w-80 animate-in rounded-xl border border-navy-100 bg-white p-2 shadow-raised">
-                    <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-navy-400">
-                      Notifications
-                    </p>
-                    {notifications.map((item) => (
-                      <div key={item.title} className="rounded-lg px-2 py-2 hover:bg-navy-50">
-                        <p className="text-sm font-medium text-navy-800">{item.title}</p>
-                        <p className="mt-0.5 text-xs text-navy-500">{item.body}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="relative">
-                <button
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-navy-50"
-                  onClick={() => {
-                    setProfileOpen((open) => !open)
-                    setNotificationsOpen(false)
-                  }}
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-navy-900 text-xs font-semibold text-white">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-[#087E83] text-[11px] font-bold text-white ring-2 ring-white/10">
                     {user?.name?.slice(0, 2).toUpperCase() ?? 'SC'}
                   </span>
                   <span className="hidden text-left sm:block">
-                    <span className="block text-xs font-semibold leading-tight text-navy-800">{user?.name}</span>
-                    <span className="block text-[11px] capitalize leading-tight text-navy-400">{user?.role}</span>
+                    <span className="block max-w-[140px] truncate text-xs font-semibold leading-tight text-white">
+                      {user?.name}
+                    </span>
+                    <span className="block text-[10px] capitalize leading-tight text-navy-400">{user?.role}</span>
                   </span>
                 </button>
                 {profileOpen && (
-                  <div className="absolute right-0 mt-2 w-56 animate-in rounded-xl border border-navy-100 bg-white p-1.5 shadow-raised">
-                    <div className="px-2 py-1.5">
-                      <p className="truncate text-sm font-medium text-navy-800">{user?.name}</p>
-                      <p className="truncate text-xs text-navy-400">{user?.email}</p>
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-60 animate-in overflow-hidden rounded-2xl border border-[#243650] bg-[#111D32] shadow-raised"
+                  >
+                    <div className="border-b border-white/10 bg-white/[0.03] px-3.5 py-3">
+                      <p className="truncate text-sm font-semibold text-white">{user?.name}</p>
+                      <p className="truncate text-[11px] text-navy-400">{user?.email}</p>
                     </div>
-                    <Link
-                      to="/settings"
-                      className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-navy-600 hover:bg-navy-50"
-                    >
-                      <Settings size={15} /> Profile settings
-                    </Link>
-                    <button
-                      onClick={logout}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-rose-600 hover:bg-rose-50"
-                    >
-                      <LogOut size={15} /> Sign out
-                    </button>
+                    <div className="p-1.5">
+                      <Link
+                        to="/settings"
+                        role="menuitem"
+                        className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] text-navy-200 hover:bg-white/5 hover:text-white"
+                      >
+                        <Settings size={15} /> Profile & settings
+                      </Link>
+                      <Link
+                        to="/plans"
+                        role="menuitem"
+                        className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] text-navy-200 hover:bg-white/5 hover:text-white"
+                      >
+                        <BookMarked size={15} /> Saved plans
+                      </Link>
+                      <Link
+                        to="/"
+                        role="menuitem"
+                        className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] text-navy-200 hover:bg-white/5 hover:text-white"
+                      >
+                        <LayoutDashboard size={15} /> Home page
+                      </Link>
+                      <button
+                        onClick={logout}
+                        role="menuitem"
+                        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] text-rose-300 hover:bg-rose-500/10"
+                      >
+                        <LogOut size={15} /> Sign out
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -263,7 +295,7 @@ export function AppLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />
         </main>
       </div>

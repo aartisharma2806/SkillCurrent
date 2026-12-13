@@ -111,6 +111,15 @@ export type Overview = {
   limitations: string
 }
 
+export type PublicStats = {
+  summary: Overview['summary']
+  top_skills: { skill_name: string; demand_percentage: number; count: number }[]
+  emerging: { skill_name: string; change_pp: number; status: string }[]
+  categories: { name: string; count: number }[]
+  roles_sample: { name: string; count: number }[]
+  limitations: string
+}
+
 export type TrendPoint = {
   period: string
   demand_percentage: number

@@ -71,8 +71,8 @@ export default function SavedPlans() {
   return (
     <div className="animate-in">
       <PageHeader
-        title="Saved learning plans"
-        description="Every plan is stored in the database with its items, priorities, statuses and target dates."
+        title="Saved Plans"
+        description="All your learning plans, saved with their steps, progress and target date."
         actions={
           <Link to="/planner" className="btn-accent">
             Open planner
@@ -111,7 +111,7 @@ export default function SavedPlans() {
                     </select>
                     <button
                       onClick={() => removePlan(plan)}
-                      className="rounded-md p-1.5 text-navy-300 hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-md p-1.5 text-navy-300 hover:bg-rose-500/10 hover:text-rose-400"
                       aria-label="Delete plan"
                     >
                       <Trash2 size={14} />
@@ -123,7 +123,7 @@ export default function SavedPlans() {
                 <div className="flex-1">
                   <ProgressBar value={plan.progress_pct} tone="emerald" />
                 </div>
-                <span className="text-xs font-semibold text-navy-800">{plan.progress_pct.toFixed(0)}%</span>
+                <span className="text-xs font-semibold text-white">{plan.progress_pct.toFixed(0)}%</span>
                 <Badge tone={STATUS_TONE[plan.status]}>{plan.status}</Badge>
               </div>
               <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[11px] text-navy-500">
@@ -136,7 +136,7 @@ export default function SavedPlans() {
                 />
                 {plan.items.filter((item) => item.status === 'completed').length} of {plan.items.length} completed
               </div>
-              <div className="max-h-80 divide-y divide-navy-50 overflow-y-auto">
+              <div className="max-h-80 divide-y divide-white/10 overflow-y-auto">
                 {plan.items.map((item) => (
                   <div key={item.id} className="flex items-center gap-2 px-4 py-2">
                     <button
@@ -150,7 +150,7 @@ export default function SavedPlans() {
                                 : 'completed',
                         })
                       }
-                      className="text-navy-400 hover:text-teal-600"
+                      className="text-navy-400 hover:text-teal-400"
                       title="Cycle status"
                     >
                       {item.status === 'completed' ? (
@@ -162,7 +162,7 @@ export default function SavedPlans() {
                       )}
                     </button>
                                         <div className="min-w-0 flex-1">
-                      <p className={`truncate text-xs ${item.status === 'completed' ? 'text-navy-400 line-through' : 'font-medium text-navy-800'}`}>
+                      <p className={`truncate text-xs ${item.status === 'completed' ? 'text-navy-400 line-through' : 'font-medium text-white'}`}>
                         {item.skill_name}
                       </p>
                       <p className="text-[10px] text-navy-400">
@@ -183,7 +183,7 @@ export default function SavedPlans() {
                     <Badge tone={PRIORITY_TONE[item.priority]}>{item.priority}</Badge>
                     <button
                       onClick={() => removeItem(plan, item)}
-                      className="rounded p-1 text-navy-300 hover:text-rose-600"
+                      className="rounded p-1 text-navy-300 hover:text-rose-400"
                       aria-label="Remove item"
                     >
                       <Trash2 size={12} />
@@ -196,7 +196,7 @@ export default function SavedPlans() {
               </div>
               {plan.status !== 'archived' && (
                 <button
-                  className="flex w-full items-center justify-center gap-1.5 border-t border-navy-100 py-2 text-[11px] font-medium text-navy-500 hover:bg-navy-50"
+                  className="flex w-full items-center justify-center gap-1.5 border-t border-navy-100 py-2 text-[11px] font-medium text-navy-500 hover:bg-[#111D32]/5"
                   onClick={() => updatePlan(plan, { status: 'archived' })}
                 >
                   <Archive size={12} /> Archive plan

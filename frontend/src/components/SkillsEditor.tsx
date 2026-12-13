@@ -116,7 +116,7 @@ export function SkillsEditor({
                 className="flex w-full items-center justify-between gap-2 border-b border-navy-50 px-3 py-2 text-left last:border-0 hover:bg-navy-50/70"
               >
                 <span>
-                  <span className="text-sm font-medium text-navy-800">{item.canonical_name}</span>
+                  <span className="text-sm font-medium text-white">{item.canonical_name}</span>
                   <span className="ml-2 text-[11px] text-navy-400">{item.category}</span>
                 </span>
                 <Plus size={14} className="text-teal-600" />
@@ -130,14 +130,14 @@ export function SkillsEditor({
 
       <div className="mt-3 space-y-1.5">
         {skills.length === 0 && (
-          <p className="rounded-lg border border-dashed border-navy-200 px-3 py-6 text-center text-xs text-navy-400">
+          <p className="rounded-lg border border-dashed border-white/15 px-3 py-6 text-center text-xs text-navy-400">
             No skills yet. Add the skills you already have to get an accurate gap analysis.
           </p>
         )}
         {skills.map((skill) => (
           <div key={skill.skill_id} className="flex items-center gap-2 rounded-lg border border-navy-100 px-3 py-2">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-navy-800">{skill.skill_name}</p>
+              <p className="truncate text-sm font-medium text-white">{skill.skill_name}</p>
               <p className="text-[11px] text-navy-400">{skill.category}</p>
             </div>
             <select

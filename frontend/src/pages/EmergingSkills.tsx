@@ -6,6 +6,7 @@ import type { EmergingResponse } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { Badge, Card, CardHeader, ChangeBadge, ErrorNote, Note, PageHeader, Provenance, Spinner } from '../components/ui'
 import { axisProps } from '../lib/charts'
+import { SectionTabs, TREND_TABS } from '../components/SectionTabs'
 
 const TABS = [
   { key: 'emerging', label: 'Fast growing' },
@@ -32,8 +33,9 @@ export default function EmergingSkills() {
 
   return (
     <div className="animate-in">
+      <SectionTabs tabs={TREND_TABS} />
       <PageHeader
-        title="Emerging skills"
+        title="Emerging Skills"
         description="Two equal-length windows are compared. A skill is 'emerging' when its share of listings rises by at least 2 percentage points, and both windows have enough listings."
         actions={
           <div className="flex items-center gap-2">
@@ -60,21 +62,21 @@ export default function EmergingSkills() {
           <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Card className="p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-navy-400">Recent window</p>
-              <p className="mt-1 text-sm font-semibold text-navy-800">
+              <p className="mt-1 text-sm font-semibold text-white">
                 {data.window_recent.start} → {data.window_recent.end}
               </p>
               <p className="mt-0.5 text-xs text-navy-500">{data.window_recent.sample} listings</p>
             </Card>
             <Card className="p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-navy-400">Previous window</p>
-              <p className="mt-1 text-sm font-semibold text-navy-800">
+              <p className="mt-1 text-sm font-semibold text-white">
                 {data.window_previous.start} → {data.window_previous.end}
               </p>
               <p className="mt-0.5 text-xs text-navy-500">{data.window_previous.sample} listings</p>
             </Card>
             <Card className="p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-navy-400">Minimum sample threshold</p>
-              <p className="mt-1 text-sm font-semibold text-navy-800">{data.min_sample_threshold} listings</p>
+              <p className="mt-1 text-sm font-semibold text-white">{data.min_sample_threshold} listings</p>
               <p className="mt-0.5 text-xs text-navy-500">Skills below this are never classified</p>
             </Card>
           </div>
@@ -93,7 +95,7 @@ export default function EmergingSkills() {
                     key={item.key}
                     onClick={() => setTab(item.key)}
                     className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                      tab === item.key ? 'bg-navy-900 text-white' : 'text-navy-500 hover:bg-navy-50'
+                      tab === item.key ? 'bg-brand-600 text-white' : 'text-navy-500 hover:bg-[#111D32]/5'
                     }`}
                   >
                     {item.label}
@@ -103,7 +105,7 @@ export default function EmergingSkills() {
                   </button>
                 ))}
               </div>
-              <div className="divide-y divide-navy-50">
+              <div className="divide-y divide-white/10">
                 {items.length === 0 && (
                   <p className="px-4 py-10 text-center text-sm text-navy-400">
                     No skills in this group for the current windows. Try a longer window or a lower threshold.
@@ -113,7 +115,7 @@ export default function EmergingSkills() {
                   <div key={item.skill_id} className="px-4 py-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+                        <p className="flex items-center gap-2 text-sm font-semibold text-white">
                           {item.skill_name}
                           <Badge tone={item.status === 'declining' ? 'red' : item.status === 'new' ? 'violet' : 'green'}>
                             {item.status}
@@ -122,20 +124,20 @@ export default function EmergingSkills() {
                         <p className="mt-0.5 text-[11px] text-navy-400">{item.category}</p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-sm font-semibold text-navy-800">{item.recent_percentage.toFixed(1)}%</p>
+                        <p className="text-sm font-semibold text-white">{item.recent_percentage.toFixed(1)}%</p>
                         <ChangeBadge value={item.change_pp} />
                       </div>
                     </div>
                     <div className="mt-2 flex items-center gap-3 text-[11px] text-navy-500">
                       <span className="inline-flex items-center gap-1">
-                        {item.change_pp >= 0 ? <ArrowUpRight size={12} className="text-emerald-600" /> : <ArrowDownRight size={12} className="text-rose-600" />}
+                        {item.change_pp >= 0 ? <ArrowUpRight size={12} className="text-emerald-400" /> : <ArrowDownRight size={12} className="text-rose-400" />}
                         {item.previous_percentage.toFixed(1)}% → {item.recent_percentage.toFixed(1)}%
                       </span>
                       <span>
                         {item.previous_count} → {item.recent_count} listings
                       </span>
                     </div>
-                    <p className="mt-1.5 rounded-md bg-navy-50/70 px-2.5 py-1.5 text-[11px] leading-relaxed text-navy-600">
+                    <p className="mt-1.5 rounded-md bg-[#111D32]/5 px-2.5 py-1.5 text-[11px] leading-relaxed text-navy-200">
                       {item.explanation}
                     </p>
                   </div>
@@ -150,13 +152,13 @@ export default function EmergingSkills() {
                   {growthChart.length ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={growthChart} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#eef2f8" horizontal={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1d2f47" horizontal={false} />
                         <XAxis type="number" unit="pp" {...axisProps} />
                         <YAxis type="category" dataKey="name" width={108} {...axisProps} />
                         <Tooltip formatter={(value: number) => `${Number(value).toFixed(1)} pp`} />
                         <Bar dataKey="change" radius={[0, 4, 4, 0]} barSize={11}>
                           {growthChart.map((entry) => (
-                            <Cell key={entry.name} fill={entry.change >= 0 ? '#10b981' : '#e05d7a'} />
+                            <Cell key={entry.name} fill={entry.change >= 0 ? '#34d399' : '#fb7185'} />
                           ))}
                         </Bar>
                       </BarChart>
@@ -169,9 +171,9 @@ export default function EmergingSkills() {
 
               <Card>
                 <CardHeader title="How the classification works" />
-                <div className="space-y-2 px-4 py-3 text-xs leading-relaxed text-navy-600">
+                <div className="space-y-2 px-4 py-3 text-xs leading-relaxed text-navy-200">
                   <p className="flex gap-2">
-                    <Sparkles size={14} className="mt-0.5 shrink-0 text-teal-600" />
+                    <Sparkles size={14} className="mt-0.5 shrink-0 text-teal-400" />
                     <span>
                       <strong>Emerging:</strong> share rises by 2 pp or more and the growth is at least 15%.
                     </span>

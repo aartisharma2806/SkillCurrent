@@ -30,6 +30,7 @@ import {
   Spinner,
 } from '../components/ui'
 import { CHART_COLORS, axisProps, shortPeriod } from '../lib/charts'
+import { SectionTabs, TREND_TABS } from '../components/SectionTabs'
 
 export default function SkillDemand() {
   const [role, setRole] = useState('')
@@ -89,10 +90,17 @@ export default function SkillDemand() {
 
   return (
     <div className="animate-in">
+      <SectionTabs tabs={TREND_TABS} />
       <PageHeader
-        title="Skill demand analytics"
-        description="Demand percentage = listings that mention a skill ÷ eligible listings in the sample × 100. Values are recomputed from stored listings on every request."
+        title="Skill Trends"
+        description="See which skills jobs ask for most. Demand is the share of listings that mention a skill."
       />
+      <div className="mb-4">
+        <Note>
+          How to read this: 20% demand means 1 in 5 listings asks for that skill in the current
+          filter. Change shows the difference against the previous period.
+        </Note>
+      </div>
 
       <div className="card mb-4 flex flex-wrap items-end gap-3 px-4 py-3">
         <label className="min-w-[140px] flex-1">
@@ -185,7 +193,7 @@ export default function SkillDemand() {
               />
               <div className="max-h-[560px] overflow-x-auto overflow-y-auto">
                 <table className="w-full">
-                  <thead className="sticky top-0 bg-white shadow-[0_1px_0_#eef2f8]">
+                  <thead className="sticky top-0 bg-[#111D32] shadow-[0_1px_0_#1d2f47]">
                     <tr>
                       <th className="th">Skill</th>
                       <th className="th">Category</th>
@@ -194,16 +202,16 @@ export default function SkillDemand() {
                       <th className="th text-right">Change</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-navy-50">
+                  <tbody className="divide-y divide-white/10">
                     {rows.map((item) => (
                       <tr
                         key={item.skill_id}
                         onClick={() => setSelectedSkill({ id: item.skill_id, name: item.skill_name })}
-                        className={`cursor-pointer transition-colors hover:bg-navy-50/60 ${
+                        className={`cursor-pointer transition-colors hover:bg-[#111D32]/5 ${
                           selectedSkill?.id === item.skill_id ? 'bg-teal-50/40' : ''
                         }`}
                       >
-                        <td className="td font-medium text-navy-900">{item.skill_name}</td>
+                        <td className="td font-medium text-white">{item.skill_name}</td>
                         <td className="td text-xs text-navy-400">{item.category}</td>
                         <td className="td text-right text-xs">{item.count}</td>
                         <td className="td">
@@ -211,7 +219,7 @@ export default function SkillDemand() {
                             <div className="w-24">
                               <ProgressBar value={item.demand_percentage} />
                             </div>
-                            <span className="text-xs font-semibold text-navy-700">
+                            <span className="text-xs font-semibold text-navy-200">
                               {item.demand_percentage.toFixed(1)}%
                             </span>
                           </div>
@@ -252,11 +260,11 @@ export default function SkillDemand() {
                   {selectedSkill && trendData.length ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={trendData} margin={{ top: 5, right: 12, left: -16, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#eef2f8" vertical={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1d2f47" vertical={false} />
                         <XAxis dataKey="period" {...axisProps} />
                         <YAxis unit="%" {...axisProps} />
                         <Tooltip formatter={(value: number) => `${Number(value).toFixed(1)}%`} />
-                        <Line type="monotone" dataKey="demand" stroke="#11907e" strokeWidth={2} dot={{ r: 2 }} />
+                        <Line type="monotone" dataKey="demand" stroke="#16C7D5" strokeWidth={2} dot={{ r: 2 }} />
                       </LineChart>
                     </ResponsiveContainer>
                   ) : (
@@ -293,11 +301,11 @@ export default function SkillDemand() {
                 <div className="h-44 px-2 py-2">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.experience_levels} margin={{ top: 0, right: 8, left: -22, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#eef2f8" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#1d2f47" vertical={false} />
                       <XAxis dataKey="name" {...axisProps} />
                       <YAxis allowDecimals={false} {...axisProps} />
                       <Tooltip />
-                      <Bar dataKey="count" fill="#4a78c2" radius={[4, 4, 0, 0]} barSize={22} />
+                      <Bar dataKey="count" fill="#60A5FA" radius={[4, 4, 0, 0]} barSize={22} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

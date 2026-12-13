@@ -14,7 +14,8 @@ import {
   ProgressBar,
   Spinner,
   StatCard,
-} from '../components/ui'
+  } from '../components/ui'
+import { SectionTabs, TREND_TABS } from '../components/SectionTabs'
 
 type Run = {
   id: number
@@ -144,8 +145,9 @@ export default function DataSources() {
 
   return (
     <div className="animate-in">
+      <SectionTabs tabs={TREND_TABS} />
       <PageHeader
-        title="Data sources and quality"
+        title="Data Sources"
         description="Provenance for every listing: which source it came from, when it was imported and how well extraction performed."
         actions={
           isAdmin ? (
@@ -158,7 +160,7 @@ export default function DataSources() {
 
       <ErrorNote error={error} />
       {message && (
-        <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+        <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
           {message}
         </div>
       )}
@@ -207,11 +209,11 @@ export default function DataSources() {
                       {isAdmin && <th className="th" />}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-navy-50">
+                  <tbody className="divide-y divide-white/10">
                     {sources.data.sources.map((source) => (
                       <tr key={source.id}>
                         <td className="td">
-                          <p className="font-medium text-navy-900">{source.source_name}</p>
+                          <p className="font-medium text-white">{source.source_name}</p>
                           <p className="text-[11px] text-navy-400">{source.description}</p>
                           {source.adapter && <p className="text-[10px] text-navy-300">adapter: {source.adapter}</p>}
                         </td>
@@ -276,7 +278,7 @@ export default function DataSources() {
                   ].map(([label, value]) => (
                     <div key={String(label)} className="flex items-center justify-between">
                       <span className="text-navy-500">{label}</span>
-                      <span className={`font-semibold ${Number(value) === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                      <span className={`font-semibold ${Number(value) === 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
                         {value}
                       </span>
                     </div>
@@ -284,7 +286,7 @@ export default function DataSources() {
                   <div className="pt-2">
                     <div className="flex items-center justify-between text-[11px] text-navy-500">
                       <span>Extraction confidence</span>
-                      <span className="font-semibold text-navy-800">
+                      <span className="font-semibold text-white">
                         {(quality.average_confidence * 100).toFixed(1)}%
                       </span>
                     </div>
@@ -300,43 +302,43 @@ export default function DataSources() {
                 <div className="space-y-2 px-4 py-3 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-navy-500">Data kind</span>
-                    <span className="font-semibold text-navy-800">{quality.data_kind ?? 'mixed'}</span>
+                    <span className="font-semibold text-white">{quality.data_kind ?? 'mixed'}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-navy-500">Synthetic listings</span>
-                    <span className="font-semibold text-amber-600">
+                    <span className="font-semibold text-amber-400">
                       {quality.sample_listings ?? 0} ({(quality.synthetic_share_pct ?? 0).toFixed(1)}%)
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-navy-500">Real listings</span>
-                    <span className="font-semibold text-emerald-600">{quality.real_listings ?? 0}</span>
+                    <span className="font-semibold text-emerald-400">{quality.real_listings ?? 0}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-navy-500">Distinct periods (months)</span>
-                    <span className={`font-semibold ${(quality.distinct_periods ?? 0) >= 2 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                    <span className={`font-semibold ${(quality.distinct_periods ?? 0) >= 2 ? 'text-emerald-400' : 'text-amber-400'}`}>
                       {quality.distinct_periods ?? 0}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-navy-500">Historical data available</span>
-                    <span className={`font-semibold ${quality.historical_data_available ? 'text-emerald-600' : 'text-amber-600'}`}>
+                    <span className={`font-semibold ${quality.historical_data_available ? 'text-emerald-400' : 'text-amber-400'}`}>
                       {quality.historical_data_available ? 'Yes' : 'No'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-navy-500">Roles with insufficient sample</span>
-                    <span className={`font-semibold ${(quality.insufficient_sample_sizes ?? 0) === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                    <span className={`font-semibold ${(quality.insufficient_sample_sizes ?? 0) === 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
                       {quality.insufficient_sample_sizes ?? 0}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-navy-500">Latest listing</span>
-                    <span className="font-semibold text-navy-800">{quality.latest_listing ?? '—'}</span>
+                    <span className="font-semibold text-white">{quality.latest_listing ?? '—'}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-navy-500">Last import</span>
-                    <span className="font-semibold text-navy-800">
+                    <span className="font-semibold text-white">
                       {quality.last_update ? new Date(quality.last_update).toLocaleString() : '—'}
                     </span>
                   </div>
@@ -423,7 +425,7 @@ export default function DataSources() {
                         <th className="th">Error</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-navy-50">
+                    <tbody className="divide-y divide-white/10">
                       {(runs.data ?? []).map((run) => (
                         <tr key={run.id}>
                           <td className="td text-[11px]">{new Date(run.started_at).toLocaleString()}</td>
@@ -435,7 +437,7 @@ export default function DataSources() {
                           <td className="td text-right">{run.skipped_duplicates}</td>
                           <td className="td text-right">{run.rejected}</td>
                           <td className="td text-right">{run.skills_extracted}</td>
-                          <td className="td text-[11px] text-rose-600">{run.error ?? '—'}</td>
+                          <td className="td text-[11px] text-rose-400">{run.error ?? '—'}</td>
                         </tr>
                       ))}
                       {(runs.data ?? []).length === 0 && (

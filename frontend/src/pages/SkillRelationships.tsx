@@ -5,20 +5,21 @@ import type { GraphMetrics, GraphResponse, RelatedSkill } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { layoutGraph } from '../lib/forceGraph'
 import { Badge, Card, CardHeader, ErrorNote, Note, PageHeader, Provenance, Spinner } from '../components/ui'
+import { SectionTabs, TREND_TABS } from '../components/SectionTabs'
 
 const CATEGORY_COLORS: Record<string, string> = {
-  'Programming Language': '#273954',
-  Frontend: '#4a78c2',
-  Backend: '#11907e',
-  Database: '#7c6bd6',
-  'Data & Analytics': '#0ea5b7',
-  'AI & ML': '#e05d7a',
-  'Cloud & DevOps': '#f59e0b',
-  Testing: '#10b981',
-  Security: '#b45309',
+  'Programming Language': '#3B82F6',
+  Frontend: '#60A5FA',
+  Backend: '#16C7D5',
+  Database: '#818cf8',
+  'Data & Analytics': '#22b8c7',
+  'AI & ML': '#fb7185',
+  'Cloud & DevOps': '#fbbf24',
+  Testing: '#34d399',
+  Security: '#f59e0b',
   'Tools & Practice': '#64748b',
-  Mobile: '#0891b2',
-  'Data Engineering': '#8b5cf6',
+  Mobile: '#22b8c7',
+  'Data Engineering': '#a78bfa',
 }
 
 export default function SkillRelationships() {
@@ -49,9 +50,10 @@ export default function SkillRelationships() {
 
   return (
     <div className="animate-in">
+      <SectionTabs tabs={TREND_TABS} />
       <PageHeader
-        title="Skill relationships"
-        description="Skills that appear together in the same listings. Edge strength is the Jaccard index: shared listings ÷ listings with either skill."
+        title="Skill Relationships"
+        description="See which skills usually appear together in the same job. Learn related skills in one go."
       />
 
       <div className="card mb-4 flex flex-wrap items-end gap-3 px-4 py-3">
@@ -93,7 +95,8 @@ export default function SkillRelationships() {
         <Spinner label="Building the skill graph" />
       ) : graph.data ? (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <Card className="xl:col-span-2">
+          <div className="xl:col-span-2 [transform:perspective(1100px)_rotateX(1.5deg)_rotateY(-1.5deg)] transition-transform duration-500 hover:[transform:perspective(1100px)_rotateX(0deg)_rotateY(0deg)] motion-reduce:[transform:none]">
+            <Card>
             <CardHeader
               title="Co-occurrence graph"
               subtitle="Node size = listings that mention the skill. Click a node to inspect its connections."
@@ -118,7 +121,7 @@ export default function SkillRelationships() {
                         y1={a.y}
                         x2={b.x}
                         y2={b.y}
-                        stroke={highlighted ? '#7fb3c9' : '#e6ebf5'}
+                        stroke={highlighted ? '#7fb3c9' : '#22354d'}
                         strokeWidth={0.6 + edge.strength * 3}
                         strokeOpacity={highlighted ? 0.55 : 0.18}
                       />
@@ -168,6 +171,7 @@ export default function SkillRelationships() {
             </div>
             <Provenance sampleSize={graph.data.sample_size} sources="Computed from extracted skills in the selected listings" />
           </Card>
+          </div>
 
           <div className="space-y-4">
             <Card>
@@ -179,21 +183,21 @@ export default function SkillRelationships() {
                 related.loading ? (
                   <Spinner label="Loading connections" />
                 ) : (
-                  <div className="divide-y divide-navy-50">
+                  <div className="divide-y divide-white/10">
                     {(related.data ?? []).map((item) => (
                       <button
                         key={item.skill_id}
                         onClick={() => setSelected({ id: item.skill_id, label: item.skill_name })}
-                        className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-navy-50/60"
+                        className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-[#111D32]/5"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-navy-800">{item.skill_name}</p>
+                          <p className="truncate text-sm font-medium text-white">{item.skill_name}</p>
                           <p className="text-[11px] text-navy-400">
                             {item.co_occurrence} shared listings · lift {item.lift}×
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <p className="text-xs font-semibold text-navy-700">{item.confidence_pct.toFixed(0)}%</p>
+                          <p className="text-xs font-semibold text-navy-200">{item.confidence_pct.toFixed(0)}%</p>
                           <p className="text-[10px] text-navy-400">of {selected.label} listings</p>
                         </div>
                       </button>
@@ -214,16 +218,16 @@ export default function SkillRelationships() {
             <Card>
               <CardHeader title="Graph metrics" subtitle="NetworkX on the co-occurrence graph" />
               <div className="grid grid-cols-3 gap-2 px-4 py-3 text-center">
-                <div className="rounded-lg bg-navy-50 py-2">
-                  <p className="text-lg font-semibold text-navy-900">{metrics.data?.nodes ?? '—'}</p>
+                <div className="rounded-lg bg-[#111D32]/5 py-2">
+                  <p className="text-lg font-semibold text-white">{metrics.data?.nodes ?? '—'}</p>
                   <p className="text-[10px] uppercase tracking-wide text-navy-400">Nodes</p>
                 </div>
-                <div className="rounded-lg bg-navy-50 py-2">
-                  <p className="text-lg font-semibold text-navy-900">{metrics.data?.edges ?? '—'}</p>
+                <div className="rounded-lg bg-[#111D32]/5 py-2">
+                  <p className="text-lg font-semibold text-white">{metrics.data?.edges ?? '—'}</p>
                   <p className="text-[10px] uppercase tracking-wide text-navy-400">Edges</p>
                 </div>
-                <div className="rounded-lg bg-navy-50 py-2">
-                  <p className="text-lg font-semibold text-navy-900">{metrics.data?.density?.toFixed(2) ?? '—'}</p>
+                <div className="rounded-lg bg-[#111D32]/5 py-2">
+                  <p className="text-lg font-semibold text-white">{metrics.data?.density?.toFixed(2) ?? '—'}</p>
                   <p className="text-[10px] uppercase tracking-wide text-navy-400">Density</p>
                 </div>
               </div>

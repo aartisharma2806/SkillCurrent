@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import DATABASE_URL
@@ -16,6 +16,14 @@ else:
 
 engine = create_engine(DATABASE_URL, **engine_kwargs)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
+
+if not DATABASE_URL.startswith("sqlite"):
+    @event.listens_for(engine, "connect")
+    def _set_search_path(dbapi_connection, _connection_record) -> None:
+        """Some managed Postgres poolers open a session with an empty search_path."""
+        with dbapi_connection.cursor() as cursor:
+            cursor.execute("SET search_path TO public")
+        dbapi_connection.commit()
 
 
 class Base(DeclarativeBase):

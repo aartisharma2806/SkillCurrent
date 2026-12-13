@@ -45,6 +45,36 @@ def _filters(
     }
 
 
+@router.get("/public/stats")
+def public_stats(db: Session = Depends(get_db)):
+    """Aggregate platform statistics for the public landing page.
+
+    Returns the same counts as dataset_summary, plus a compact set of rows
+    the landing page uses directly, so no figure is invented on the client.
+    """
+    summary = engine.dataset_summary(db)
+    demand = engine.demand_rows(db, limit=5)
+    emerging = engine.emerging_skills(db)
+    breakdown = engine.demand_breakdown(db)
+    return {
+        "summary": summary,
+        "top_skills": [
+            {"skill_name": row["skill_name"], "demand_percentage": row["demand_percentage"],
+             "count": row["count"]}
+            for row in demand["items"][:5]
+        ],
+        "emerging": [
+            {"skill_name": row["skill_name"], "change_pp": row["change_pp"], "status": row["status"]}
+            for row in emerging["items"][:3]
+        ],
+        "categories": breakdown["categories"][:6],
+        "roles_sample": [
+            {"name": row["name"], "count": row["count"]} for row in breakdown["roles"][:4]
+        ],
+        "limitations": engine.LIMITATIONS,
+    }
+
+
 @router.get("/overview")
 def overview(
     date_from: str | None = None, date_to: str | None = None, role: str | None = None,

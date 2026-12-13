@@ -7,6 +7,7 @@ import type { Comparison, RoleOverview } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { Badge, Card, CardHeader, EmptyState, ErrorNote, Note, PageHeader, ProgressBar, Spinner } from '../components/ui'
 import { axisProps } from '../lib/charts'
+import { CAREER_TABS, SectionTabs } from '../components/SectionTabs'
 
 export default function TargetRoles() {
   const roles = useAsync<{ roles: RoleOverview[] }>(() => get('/roles'), [])
@@ -53,9 +54,10 @@ export default function TargetRoles() {
 
   return (
     <div className="animate-in">
+      <SectionTabs tabs={CAREER_TABS} />
       <PageHeader
-        title="Target role explorer"
-        description="Requirements per role, straight from the role-labelled listings. Compare up to four roles to see shared, demanded and role-specific skills."
+        title="Explore Target Roles"
+        description="See what each role asks for. Compare up to four roles to find shared and role-specific skills."
         actions={
           <button className="btn-accent" onClick={runCompare} disabled={busy || selected.length < 2}>
             <GitCompareArrows size={15} /> {busy ? 'Comparing…' : `Compare ${selected.length} roles`}
@@ -79,8 +81,8 @@ export default function TargetRoles() {
                   onClick={() => toggle(role.role_name)}
                   className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                     active
-                      ? 'border-teal-500 bg-teal-50 text-teal-700'
-                      : 'border-navy-200 bg-white text-navy-500 hover:border-navy-300'
+                      ? 'border-teal-500 bg-teal-50 text-teal-300'
+                      : 'border-white/15 bg-[#111D32] text-navy-500 hover:border-white/20'
                   }`}
                 >
                   {role.role_name}
@@ -94,19 +96,19 @@ export default function TargetRoles() {
               <Card key={role.role_name} className="flex flex-col">
                 <div className="flex items-start justify-between gap-2 border-b border-navy-100 px-4 py-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-navy-900">{role.role_name}</h2>
+                    <h2 className="text-sm font-semibold text-white">{role.role_name}</h2>
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-navy-400">
                       <Users size={12} /> {role.listing_count} listings
                     </p>
                   </div>
-                  <Link to="/career" className="text-[11px] font-semibold text-teal-700 hover:underline">
+                  <Link to="/career" className="text-[11px] font-semibold text-teal-300 hover:underline">
                     Gap analysis
                   </Link>
                 </div>
                 <div className="space-y-1.5 px-4 py-3">
                   {role.top_skills.slice(0, 6).map((skill) => (
                     <div key={skill.skill_id} className="flex items-center gap-2">
-                      <span className="w-28 truncate text-xs text-navy-600">{skill.skill_name}</span>
+                      <span className="w-28 truncate text-xs text-navy-200">{skill.skill_name}</span>
                       <div className="flex-1">
                         <ProgressBar value={skill.frequency} height="h-1.5" />
                       </div>
@@ -140,7 +142,7 @@ export default function TargetRoles() {
                     <CardHeader title="Shared requirements" subtitle="Skills in the top list of every selected role" />
                     <div className="max-h-72 overflow-y-auto">
                       <table className="w-full">
-                        <thead className="sticky top-0 bg-white">
+                        <thead className="sticky top-0 bg-[#111D32]">
                           <tr>
                             <th className="th">Skill</th>
                             {compare.roles.map((role) => (
@@ -148,10 +150,10 @@ export default function TargetRoles() {
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-navy-50">
+                        <tbody className="divide-y divide-white/10">
                           {compare.shared_skills.map((skill) => (
                             <tr key={skill.skill_name}>
-                              <td className="td font-medium text-navy-800">{skill.skill_name}</td>
+                              <td className="td font-medium text-white">{skill.skill_name}</td>
                               {compare.roles.map((role) => (
                                 <td key={role.role_name} className="td text-right text-xs">
                                   {skill.frequencies[role.role_name]?.toFixed(1) ?? '—'}%
@@ -174,11 +176,11 @@ export default function TargetRoles() {
                     <div className="h-80 px-2 py-3">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={compareChart} margin={{ top: 0, right: 8, left: -18, bottom: 40 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#eef2f8" vertical={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#1d2f47" vertical={false} />
                           <XAxis
                             dataKey="name"
                             tick={{ fill: '#9fb0d0', fontSize: 9 }}
-                            axisLine={{ stroke: '#e6ebf5' }}
+                            axisLine={{ stroke: '#22354d' }}
                             tickLine={false}
                             interval={0}
                             angle={-25}
@@ -190,7 +192,7 @@ export default function TargetRoles() {
                             <Bar
                               key={role.role_name}
                               dataKey={role.role_name}
-                              fill={['#273954', '#11907e', '#4a78c2', '#f59e0b'][index % 4]}
+                              fill={['#3B82F6', '#16C7D5', '#60A5FA', '#fbbf24'][index % 4]}
                               radius={[3, 3, 0, 0]}
                               barSize={12}
                             />
@@ -232,10 +234,10 @@ export default function TargetRoles() {
                           <th className="th">Experience mix</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-navy-50">
+                      <tbody className="divide-y divide-white/10">
                         {compare.roles.map((role) => (
                           <tr key={role.role_name}>
-                            <td className="td font-medium text-navy-800">{role.role_name}</td>
+                            <td className="td font-medium text-white">{role.role_name}</td>
                             <td className="td text-right">{role.listing_count}</td>
                             <td className="td">
                               <div className="flex flex-wrap gap-1">
