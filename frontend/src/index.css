@@ -46,7 +46,8 @@
     @apply btn bg-brand-500 text-white shadow-glow hover:bg-brand-600 active:translate-y-px;
   }
   .btn-accent {
-    @apply btn bg-[#087E83] text-white shadow-glowTeal hover:bg-teal-500 active:translate-y-px;
+    @apply btn bg-[#087E83] text-white hover:bg-teal-500 active:translate-y-px;
+    box-shadow: 0 0 24px rgba(8, 126, 131, 0.35);
   }
   .btn-ghost {
     @apply btn border border-[#2A4162] bg-white/5 text-[#E2E8F0] backdrop-blur hover:border-brand-500/60 hover:bg-white/10 hover:text-white;
@@ -154,6 +155,29 @@
   animation: dash-draw 2.4s ease-out both;
 }
 
+/* Subtle current that travels down the Discover -> Analyze -> Develop rail. */
+@keyframes current-flow {
+  0% {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(1400%);
+    opacity: 0;
+  }
+}
+
+.journey-current {
+  animation: current-flow 8s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -167,5 +191,9 @@
   }
   .tilt-3d {
     transform: none;
+  }
+  .journey-current {
+    animation: none;
+    opacity: 0;
   }
 }
