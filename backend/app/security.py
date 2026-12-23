@@ -5,6 +5,7 @@ import base64
 import hashlib
 import hmac
 import os
+import secrets
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -50,11 +51,23 @@ def create_access_token(user_id: int, email: str, role: str, token_version: int 
         "sub": str(user_id),
         "email": email,
         "role": role,
+        "type": "access",
         "token_version": token_version,
         "iat": now,
         "exp": now + timedelta(minutes=ACCESS_TOKEN_MINUTES),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=JWT_ALGORITHM)
+
+
+def hash_refresh_token(raw_token: str) -> str:
+    """Hash an opaque refresh token using SHA-256 before database storage."""
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def generate_refresh_token() -> tuple[str, str]:
+    """Return (raw_token, token_hash) for secure rotating refresh sessions."""
+    raw = secrets.token_urlsafe(48)
+    return raw, hash_refresh_token(raw)
 
 
 def decode_token(token: str) -> dict:

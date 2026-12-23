@@ -1,21 +1,101 @@
 """Authentication and profile endpoints."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from .. import config
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import Skill, User, UserSkill
+from ..models import RefreshToken, Skill, User, UserSkill
 from ..nlp.taxonomy import ROLES
+from ..rate_limit import login_limiter, otp_limiter, register_limiter
 from ..schemas import (
-    LoginRequest, PasswordChange, ProfileUpdate, RegisterRequest, TokenOut, UserOut, UserSkillIn, UserSkillOut,
+    AuthConfigOut,
+    LoginRequest,
+    OtpSendRequest,
+    OtpVerifyRequest,
+    PasswordChange,
+    ProfileUpdate,
+    RegisterRequest,
+    TokenOut,
+    UserOut,
+    UserSkillIn,
+    UserSkillOut,
 )
-from ..rate_limit import login_limiter, register_limiter
-from ..security import create_access_token, hash_password, password_problems, verify_password
+from ..security import (
+    create_access_token,
+    generate_refresh_token,
+    hash_password,
+    hash_refresh_token,
+    password_problems,
+    verify_password,
+)
+from ..services.supabase_auth import SupabaseAuthError, send_email_otp, verify_email_otp
 
 router = APIRouter(tags=["auth"])
+
+REFRESH_COOKIE_NAME = "skillcurrent_refresh"
+REFRESH_COOKIE_PATH = "/api/auth"
+
+
+def _set_refresh_cookie(response: Response, raw_token: str) -> None:
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=raw_token,
+        httponly=True,
+        secure=config.COOKIE_SECURE,
+        samesite=config.COOKIE_SAMESITE,
+        path=REFRESH_COOKIE_PATH,
+        max_age=config.REFRESH_TOKEN_DAYS * 86400,
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key=REFRESH_COOKIE_NAME,
+        httponly=True,
+        secure=config.COOKIE_SECURE,
+        samesite=config.COOKIE_SAMESITE,
+        path=REFRESH_COOKIE_PATH,
+    )
+
+
+def _revoke_user_refresh_tokens(db: Session, user_id: int) -> None:
+    db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked.is_(False))
+        .values(revoked=True)
+    )
+
+
+def _issue_session(db: Session, response: Response, user: User) -> TokenOut:
+    raw_refresh, token_hash = generate_refresh_token()
+    expires_at = datetime.now(timezone.utc) + timedelta(days=config.REFRESH_TOKEN_DAYS)
+    db.add(RefreshToken(user_id=user.id, token_hash=token_hash, expires_at=expires_at, revoked=False))
+    db.commit()
+    _set_refresh_cookie(response, raw_refresh)
+    access_token = create_access_token(user.id, user.email, user.role, user.token_version)
+    return TokenOut(access_token=access_token, user=UserOut.model_validate(user))
+
+
+def _is_expired(dt: datetime) -> bool:
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt <= datetime.now(timezone.utc)
+
+
+@router.get("/auth/config", response_model=AuthConfigOut)
+def auth_config() -> AuthConfigOut:
+    """Expose non-secret auth capabilities for the sign-in / sign-up UI."""
+    return AuthConfigOut(
+        otp_enabled=config.SUPABASE_OTP_ENABLED,
+        otp_required=config.SUPABASE_OTP_REQUIRED,
+        provider="supabase" if config.SUPABASE_OTP_ENABLED else None,
+    )
 
 
 @router.get("/auth/register-options")
@@ -25,19 +105,28 @@ def register_options() -> dict:
 
 
 @router.post("/auth/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
-def register(request: Request, payload: RegisterRequest, db: Session = Depends(get_db)) -> TokenOut:
+def register(
+    request: Request,
+    response: Response,
+    payload: RegisterRequest,
+    db: Session = Depends(get_db),
+) -> TokenOut:
     register_limiter.check(request)
     problems = password_problems(payload.password)
     if problems:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=" ".join(problems))
-    existing = db.scalar(select(User).where(User.email == payload.email.lower()))
+    email = payload.email.strip().lower()
+    existing = db.scalar(select(User).where(User.email == email))
     if existing is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists")
+
+    require_otp = config.SUPABASE_OTP_ENABLED and config.SUPABASE_OTP_REQUIRED
     user = User(
         name=payload.name.strip(),
-        email=payload.email.lower(),
+        email=email,
         password_hash=hash_password(payload.password),
         role="student",
+        email_verified=not require_otp,
         experience_level=payload.experience_level or "entry",
         preferred_role=payload.preferred_role,
         preferred_location=payload.preferred_location,
@@ -45,18 +134,144 @@ def register(request: Request, payload: RegisterRequest, db: Session = Depends(g
     db.add(user)
     db.commit()
     db.refresh(user)
-    token = create_access_token(user.id, user.email, user.role, user.token_version)
-    return TokenOut(access_token=token, user=UserOut.model_validate(user))
+
+    if require_otp:
+        try:
+            send_email_otp(email)
+            otp_sent = True
+        except SupabaseAuthError as exc:
+            # Keep the unverified account so the user can retry sending OTP without re-entering details.
+            raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+        return TokenOut(
+            access_token="",
+            user=UserOut.model_validate(user),
+            requires_otp=True,
+            otp_sent=otp_sent,
+        )
+
+    return _issue_session(db, response, user)
 
 
 @router.post("/auth/login", response_model=TokenOut)
-def login(request: Request, payload: LoginRequest, db: Session = Depends(get_db)) -> TokenOut:
-    login_limiter.check(request)
-    user = db.scalar(select(User).where(User.email == payload.email.lower()))
+def login(
+    request: Request,
+    response: Response,
+    payload: LoginRequest,
+    db: Session = Depends(get_db),
+) -> TokenOut:
+    login_limiter.check_limit(request)
+    email = payload.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
     if user is None or not verify_password(payload.password, user.password_hash):
+        login_limiter.record(request)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password")
-    token = create_access_token(user.id, user.email, user.role, user.token_version)
-    return TokenOut(access_token=token, user=UserOut.model_validate(user))
+    login_limiter.reset(request)
+
+    if config.SUPABASE_OTP_ENABLED and config.SUPABASE_OTP_REQUIRED and not user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please verify your email with the OTP code before signing in.",
+        )
+
+    return _issue_session(db, response, user)
+
+
+@router.post("/auth/refresh", response_model=TokenOut)
+def refresh_session(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> TokenOut:
+    """Rotate the HttpOnly refresh cookie and return a fresh short-lived access token."""
+    raw_token = request.cookies.get(REFRESH_COOKIE_NAME)
+    if not raw_token:
+        _clear_refresh_cookie(response)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session missing")
+
+    token_hash = hash_refresh_token(raw_token)
+    record = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
+    if record is None or record.revoked or _is_expired(record.expires_at):
+        if record is not None and not record.revoked:
+            record.revoked = True
+            db.commit()
+        _clear_refresh_cookie(response)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session expired or revoked")
+
+    user = db.get(User, record.user_id)
+    if user is None:
+        record.revoked = True
+        db.commit()
+        _clear_refresh_cookie(response)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+
+    record.revoked = True
+    return _issue_session(db, response, user)
+
+
+@router.post("/auth/logout")
+def logout(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> dict:
+    """Revoke the active refresh token cookie and clear it from the browser."""
+    raw_token = request.cookies.get(REFRESH_COOKIE_NAME)
+    if raw_token:
+        token_hash = hash_refresh_token(raw_token)
+        record = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
+        if record is not None and not record.revoked:
+            record.revoked = True
+            db.commit()
+    _clear_refresh_cookie(response)
+    return {"status": "signed out"}
+
+
+@router.post("/auth/otp/send")
+def otp_send(request: Request, payload: OtpSendRequest) -> dict:
+    """Send a Supabase email OTP code for verification."""
+    otp_limiter.check(request)
+    if not config.SUPABASE_OTP_ENABLED:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase OTP verification is not configured on this server.",
+        )
+    email = payload.email.strip().lower()
+    try:
+        send_email_otp(email)
+    except SupabaseAuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return {"status": "sent", "email": email}
+
+
+@router.post("/auth/otp/verify", response_model=TokenOut)
+def otp_verify(
+    request: Request,
+    response: Response,
+    payload: OtpVerifyRequest,
+    db: Session = Depends(get_db),
+) -> TokenOut:
+    """Verify a Supabase email OTP code, mark the account verified, and issue a session."""
+    otp_limiter.check(request)
+    if not config.SUPABASE_OTP_ENABLED:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase OTP verification is not configured on this server.",
+        )
+    email = payload.email.strip().lower()
+    try:
+        verify_email_otp(email, payload.token)
+    except SupabaseAuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No SkillCurrent account found for this email. Please create an account first.",
+        )
+    user.email_verified = True
+    db.add(user)
+    return _issue_session(db, response, user)
 
 
 @router.get("/auth/me", response_model=UserOut)
@@ -65,8 +280,11 @@ def me(user: User = Depends(get_current_user)) -> UserOut:
 
 
 @router.patch("/auth/me", response_model=UserOut)
-def update_profile(payload: ProfileUpdate, user: User = Depends(get_current_user),
-                   db: Session = Depends(get_db)) -> UserOut:
+def update_profile(
+    payload: ProfileUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserOut:
     data = payload.model_dump(exclude_unset=True)
     if "experience_level" in data and data["experience_level"] not in {"intern", "entry", "mid", "senior", "lead"}:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid experience level")
@@ -78,8 +296,12 @@ def update_profile(payload: ProfileUpdate, user: User = Depends(get_current_user
 
 
 @router.post("/auth/password")
-def change_password(payload: PasswordChange, user: User = Depends(get_current_user),
-                    db: Session = Depends(get_db)) -> dict:
+def change_password(
+    response: Response,
+    payload: PasswordChange,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect")
     problems = password_problems(payload.new_password)
@@ -87,7 +309,9 @@ def change_password(payload: PasswordChange, user: User = Depends(get_current_us
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=" ".join(problems))
     user.password_hash = hash_password(payload.new_password)
     user.token_version = (user.token_version or 0) + 1
+    _revoke_user_refresh_tokens(db, user.id)
     db.commit()
+    _clear_refresh_cookie(response)
     return {"status": "password updated"}
 
 
@@ -97,8 +321,13 @@ def _skill_payload(db: Session, user_id: int) -> list[UserSkillOut]:
         .where(UserSkill.user_id == user_id).order_by(Skill.canonical_name)
     ).all()
     return [
-        UserSkillOut(id=us.id, skill_id=skill.id, skill_name=skill.canonical_name,
-                     category=skill.category, proficiency=us.proficiency)
+        UserSkillOut(
+            id=us.id,
+            skill_id=skill.id,
+            skill_name=skill.canonical_name,
+            category=skill.category,
+            proficiency=us.proficiency,
+        )
         for us, skill in rows
     ]
 
@@ -109,8 +338,11 @@ def list_user_skills(user: User = Depends(get_current_user), db: Session = Depen
 
 
 @router.post("/profile/skills", response_model=list[UserSkillOut], status_code=status.HTTP_201_CREATED)
-def add_user_skill(payload: UserSkillIn, user: User = Depends(get_current_user),
-                   db: Session = Depends(get_db)):
+def add_user_skill(
+    payload: UserSkillIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     skill = db.get(Skill, payload.skill_id)
     if skill is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skill not found")
@@ -126,8 +358,12 @@ def add_user_skill(payload: UserSkillIn, user: User = Depends(get_current_user),
 
 
 @router.patch("/profile/skills/{skill_id}", response_model=list[UserSkillOut])
-def update_user_skill(skill_id: int, payload: UserSkillIn, user: User = Depends(get_current_user),
-                      db: Session = Depends(get_db)):
+def update_user_skill(
+    skill_id: int,
+    payload: UserSkillIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     if payload.proficiency not in {"beginner", "intermediate", "advanced", "expert"}:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid proficiency level")
     row = db.scalar(select(UserSkill).where(UserSkill.user_id == user.id, UserSkill.skill_id == skill_id))
@@ -139,8 +375,11 @@ def update_user_skill(skill_id: int, payload: UserSkillIn, user: User = Depends(
 
 
 @router.delete("/profile/skills/{skill_id}", response_model=list[UserSkillOut])
-def remove_user_skill(skill_id: int, user: User = Depends(get_current_user),
-                      db: Session = Depends(get_db)):
+def remove_user_skill(
+    skill_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     row = db.scalar(select(UserSkill).where(UserSkill.user_id == user.id, UserSkill.skill_id == skill_id))
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skill is not in your profile")

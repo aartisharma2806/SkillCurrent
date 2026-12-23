@@ -1,0 +1,48 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+
+# Local data, databases and logs
+.pgdata/
+.pg.log
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+backups/
+backend/skillcurrent.db
+
+# Environment / secrets
+.env
+.env.*
+backend/.env
+!**/.env.example
+
+# Node
+node_modules/
+frontend/dist/
+frontend/node_modules/
+*.tsbuildinfo
+npm-debug.log*
+
+# Generated QA artifacts / local tool state
+qa-*.png
+.taste-skill/
+.freebuff/
+.git/
+
+# Exclude conflicting services config while project uses Container preset
+vercel.json
+vercel.json.bak
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

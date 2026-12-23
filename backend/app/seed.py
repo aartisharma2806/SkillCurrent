@@ -27,6 +27,7 @@ def create_accounts(db) -> dict:
         user = db.scalar(select(User).where(User.email == email))
         if user is None:
             user = User(name=name, email=email, password_hash=hash_password(password), role=role,
+                        email_verified=True,
                         experience_level=level, preferred_role="Full Stack Developer",
                         preferred_location="Bengaluru, IN",
                         career_goals="Become job-ready as a full stack developer.")

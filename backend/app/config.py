@@ -12,19 +12,43 @@ load_dotenv(BASE_DIR / ".env")
 DEFAULT_SQLITE = f"sqlite:///{(BASE_DIR / 'skillcurrent.db').as_posix()}"
 
 ENVIRONMENT: str = os.getenv("APP_ENV", os.getenv("ENVIRONMENT", "development")).lower()
+IS_VERCEL: bool = bool(os.getenv("VERCEL"))
+_IS_PRODUCTION = ENVIRONMENT in {"production", "prod"}
 LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
 DATABASE_URL: str = os.getenv("DATABASE_URL", DEFAULT_SQLITE)
 SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-secret-change-me-in-production")
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES: int = int(os.getenv("ACCESS_TOKEN_MINUTES", "60"))
+REFRESH_TOKEN_DAYS: int = int(os.getenv("REFRESH_TOKEN_DAYS", "14"))
+
+_DEFAULT_CORS = "http://127.0.0.1:5173,http://localhost:5173"
 CORS_ORIGINS: list[str] = [
-    o.strip() for o in os.getenv(
-        "CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173"
-    ).split(",") if o.strip()
+    o.strip() for o in os.getenv("CORS_ORIGINS", _DEFAULT_CORS).split(",") if o.strip()
 ]
-TRUST_PROXY: bool = os.getenv("TRUST_PROXY", "false").lower() == "true"
+_VERCEL_PROD_HOST = os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "").strip()
+if _VERCEL_PROD_HOST and f"https://{_VERCEL_PROD_HOST}" not in CORS_ORIGINS and "*" not in CORS_ORIGINS:
+    CORS_ORIGINS.append(f"https://{_VERCEL_PROD_HOST}")
+
+COOKIE_SECURE: bool = (
+    os.getenv("COOKIE_SECURE", "true" if (_IS_PRODUCTION or IS_VERCEL) else "false").lower() == "true"
+)
+_raw_samesite = os.getenv("COOKIE_SAMESITE", "lax").lower()
+COOKIE_SAMESITE: str = _raw_samesite if _raw_samesite in {"lax", "strict", "none"} else "lax"
+
+TRUST_PROXY: bool = os.getenv("TRUST_PROXY", "true" if IS_VERCEL else "false").lower() == "true"
 RATE_LIMIT_LOGIN_ATTEMPTS: int = int(os.getenv("RATE_LIMIT_LOGIN_ATTEMPTS", "5"))
 RATE_LIMIT_LOGIN_WINDOW_SECONDS: int = int(os.getenv("RATE_LIMIT_LOGIN_WINDOW_SECONDS", "300"))
+RATE_LIMIT_OTP_ATTEMPTS: int = int(os.getenv("RATE_LIMIT_OTP_ATTEMPTS", "5"))
+RATE_LIMIT_OTP_WINDOW_SECONDS: int = int(os.getenv("RATE_LIMIT_OTP_WINDOW_SECONDS", "300"))
+
+# Supabase Auth Email OTP (optional until configured in env vars)
+SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_ANON_KEY: str = os.getenv("SUPABASE_ANON_KEY", "").strip()
+SUPABASE_OTP_ENABLED: bool = bool(SUPABASE_URL and SUPABASE_ANON_KEY)
+SUPABASE_OTP_REQUIRED: bool = (
+    os.getenv("SUPABASE_OTP_REQUIRED", "true" if SUPABASE_OTP_ENABLED else "false").lower() == "true"
+    and SUPABASE_OTP_ENABLED
+)
 
 
 def validate_secret_key() -> None:
@@ -41,7 +65,8 @@ def validate_secret_key() -> None:
             raise RuntimeError("ADMIN_PASSWORD must be changed from the default in production.")
         if SEED_DEMO_ACCOUNT:
             raise RuntimeError("SEED_DEMO_ACCOUNT must be false in production.")
-_IS_PRODUCTION = ENVIRONMENT in {"production", "prod"}
+
+
 ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "admin@skillcurrent.dev")
 ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "Admin@12345")
 DEMO_EMAIL: str = os.getenv("DEMO_EMAIL", "demo@skillcurrent.dev")

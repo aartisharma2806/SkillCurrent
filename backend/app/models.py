@@ -36,6 +36,7 @@ class User(Base, TimestampMixin):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     token_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     role: Mapped[str] = mapped_column(String(20), default="student", nullable=False)
     experience_level: Mapped[str] = mapped_column(String(20), default="entry", nullable=False)
     education: Mapped[str | None] = mapped_column(String(200))
@@ -46,6 +47,20 @@ class User(Base, TimestampMixin):
     skills: Mapped[list["UserSkill"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     targets: Mapped[list["CareerTarget"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     plans: Mapped[list["LearningPlan"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+class RefreshToken(Base):
+    __tablename__ = "refresh_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    user: Mapped[User] = relationship(back_populates="refresh_tokens")
 
 
 class JobSource(Base, TimestampMixin):

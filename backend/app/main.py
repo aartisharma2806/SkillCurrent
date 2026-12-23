@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 
-from .config import CORS_ORIGINS, LOG_LEVEL, SEED_SAMPLE_DATA, validate_secret_key
+from .config import CORS_ORIGINS, IS_VERCEL, LOG_LEVEL, SEED_SAMPLE_DATA, validate_secret_key
 from .database import Base, SessionLocal, engine
 from .models import JobListing, User
 from .nlp.extractor import extractor_engine_name
@@ -33,6 +33,7 @@ def _migrate_columns(engine) -> None:
         "ALTER TABLE job_listings ADD COLUMN collected_at TIMESTAMP WITH TIME ZONE",
         "ALTER TABLE job_listings ADD COLUMN extra_metadata TEXT",
         "ALTER TABLE users ADD COLUMN token_version INTEGER DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN email_verified BOOLEAN DEFAULT TRUE",
         "ALTER TABLE learning_plan_items ADD COLUMN stage VARCHAR(20)",
         "ALTER TABLE learning_plan_items ADD COLUMN roadmap_order INTEGER",
         "ALTER TABLE learning_plan_items ADD COLUMN estimated_hours INTEGER",
@@ -76,6 +77,11 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
     logger.info("Extraction engine: %s", extractor_engine_name())
+    if IS_VERCEL and engine.url.get_backend_name() == "sqlite":
+        logger.warning(
+            "Running on Vercel with ephemeral SQLite! Set DATABASE_URL to hosted PostgreSQL "
+            "so registered accounts, refresh sessions, and imported listings persist."
+        )
     yield
 
 

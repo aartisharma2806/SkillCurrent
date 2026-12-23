@@ -8,7 +8,22 @@ export type User = {
   preferred_role?: string | null
   preferred_location?: string | null
   career_goals?: string | null
+  email_verified?: boolean
   created_at: string
+}
+
+export type AuthConfig = {
+  otp_enabled: boolean
+  otp_required: boolean
+  provider: string | null
+}
+
+export type TokenResponse = {
+  access_token: string
+  token_type?: string
+  user: User
+  requires_otp?: boolean
+  otp_sent?: boolean
 }
 
 export type UserSkill = {

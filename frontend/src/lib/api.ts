@@ -17,8 +17,55 @@ export function setToken(token: string | null) {
   else localStorage.removeItem(TOKEN_KEY)
 }
 
+type UnauthorizedHandler = () => void
+let unauthorizedHandler: UnauthorizedHandler | null = null
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
+  unauthorizedHandler = handler
+}
+
+const NO_REFRESH_PREFIXES = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/refresh',
+  '/auth/logout',
+  '/auth/otp/',
+  '/auth/config',
+]
+
+let refreshPromise: Promise<boolean> | null = null
+
+/**
+ * Deduplicated refresh request using the HttpOnly refresh cookie.
+ * Concurrent 401 responses await the same rotation promise.
+ */
+export async function refreshAccessToken(): Promise<boolean> {
+  if (refreshPromise) return refreshPromise
+  refreshPromise = (async () => {
+    try {
+      const response = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        credentials: 'same-origin',
+      })
+      if (!response.ok) {
+        if (response.status === 401) setToken(null)
+        return false
+      }
+      const data = (await response.json()) as { access_token?: string }
+      if (!data.access_token) return false
+      setToken(data.access_token)
+      return true
+    } catch {
+      return false
+    } finally {
+      refreshPromise = null
+    }
+  })()
+  return refreshPromise
+}
+
 function messageFrom(body: unknown, fallback: string): string {
-  if (!body) return fallback
+  if (!body || typeof body !== 'object') return fallback
   const anyBody = body as Record<string, unknown>
   const detail = anyBody.detail
   if (typeof detail === 'string') return detail
@@ -34,22 +81,57 @@ function messageFrom(body: unknown, fallback: string): string {
   return fallback
 }
 
-export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+function parseJsonSafe(text: string): unknown {
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+export async function api<T>(path: string, options: RequestInit = {}, _retried = false): Promise<T> {
   const headers = new Headers(options.headers)
   const token = getToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (options.body && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
-  const response = await fetch(`/api${path}`, { ...options, headers })
-  if (response.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/register')) {
-    setToken(null)
-    if (!location.pathname.startsWith('/login')) location.assign('/login')
+
+  let response: Response
+  try {
+    response = await fetch(`/api${path}`, {
+      ...options,
+      headers,
+      credentials: 'same-origin',
+    })
+  } catch {
+    throw new ApiError('Unable to reach the server. Please check your connection and try again.', 0)
   }
+
+  const canRefresh = !_retried && !NO_REFRESH_PREFIXES.some((prefix) => path.startsWith(prefix))
+  if (response.status === 401 && canRefresh) {
+    const refreshed = await refreshAccessToken()
+    if (refreshed) {
+      return api<T>(path, options, true)
+    }
+    setToken(null)
+    unauthorizedHandler?.()
+  } else if (response.status === 401 && !NO_REFRESH_PREFIXES.some((prefix) => path.startsWith(prefix))) {
+    setToken(null)
+    unauthorizedHandler?.()
+  }
+
   if (response.status === 204) return undefined as T
   const text = await response.text()
-  const body = text ? JSON.parse(text) : null
-  if (!response.ok) throw new ApiError(messageFrom(body, response.statusText), response.status)
+  const body = parseJsonSafe(text)
+  if (!response.ok) {
+    const fallback =
+      response.status >= 500
+        ? 'The server ran into an error. Please try again in a moment.'
+        : response.statusText || `Request failed (${response.status})`
+    throw new ApiError(messageFrom(body, fallback), response.status)
+  }
   return body as T
 }
 

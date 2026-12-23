@@ -62,15 +62,19 @@ export function StatCard({
   tone?: 'navy' | 'brand' | 'teal' | 'green' | 'amber'
 }) {
   return (
-    <div className="sheet px-4 py-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-ink-muted">{label}</p>
-        {icon && <span className="text-ink-faint">{icon}</span>}
+    <div className="sheet px-5 py-4 transition-colors hover:border-line-strong">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[12.5px] font-medium text-ink-muted">{label}</p>
+        {icon && (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-ink-secondary">
+            {icon}
+          </span>
+        )}
       </div>
-      <p className="mt-2 text-[26px] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums">
+      <p className="mt-2.5 text-[28px] font-semibold leading-none tracking-[-0.025em] text-ink tabular-nums">
         {value}
       </p>
-      {hint && <p className="mt-1.5 text-xs leading-snug text-ink-muted">{hint}</p>}
+      {hint && <p className="mt-2 text-xs leading-snug text-ink-muted">{hint}</p>}
     </div>
   )
 }
@@ -93,7 +97,7 @@ export function Badge({
   }
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium leading-tight ${tones[tone]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium leading-tight ${tones[tone]}`}
     >
       {children}
     </span>

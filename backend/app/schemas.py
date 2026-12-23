@@ -38,6 +38,7 @@ class UserOut(BaseModel):
     preferred_role: str | None = None
     preferred_location: str | None = None
     career_goals: str | None = None
+    email_verified: bool = True
     created_at: datetime
 
 
@@ -45,6 +46,23 @@ class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+    requires_otp: bool = False
+    otp_sent: bool = False
+
+
+class AuthConfigOut(BaseModel):
+    otp_enabled: bool
+    otp_required: bool
+    provider: str | None = None
+
+
+class OtpSendRequest(BaseModel):
+    email: EmailStr
+
+
+class OtpVerifyRequest(BaseModel):
+    email: EmailStr
+    token: str = Field(min_length=4, max_length=12)
 
 
 class ProfileUpdate(BaseModel):
