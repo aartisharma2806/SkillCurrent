@@ -1,0 +1,83 @@
+{
+ "format": "taste-look/1",
+ "kind": "site",
+ "views": [
+  {
+   "height": 900,
+   "width": 1440,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 4718,
+   "samples": 24,
+   "shape": {
+    "heading": null,
+    "media": null,
+    "action": null,
+    "rhythm": [],
+    "tones": [
+     31,
+     30,
+     30,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "accent": null
+   },
+   "controls": 0,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 159,
+   "image": "desktop.jpg",
+   "frames": [
+    0
+   ],
+   "elapsedMs": 212
+  },
+  {
+   "height": 844,
+   "width": 390,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 4709,
+   "samples": 24,
+   "shape": {
+    "heading": null,
+    "media": null,
+    "action": null,
+    "rhythm": []
+   },
+   "controls": 0,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 126,
+   "image": "phone.jpg",
+   "frames": [
+    0
+   ],
+   "elapsedMs": 160
+  }
+ ],
+ "readyMs": 367,
+ "sampledMs": 740,
+ "elapsedMs": 922,
+ "overview": "overview.jpg"
+}

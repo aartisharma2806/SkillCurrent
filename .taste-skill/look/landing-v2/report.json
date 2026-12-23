@@ -1,0 +1,563 @@
+{
+ "format": "taste-look/1",
+ "kind": "site",
+ "views": [
+  {
+   "height": 900,
+   "width": 1440,
+   "reduced": false,
+   "scroll": 3010,
+   "firstBytes": 866091,
+   "samples": 123,
+   "shape": {
+    "type": [
+     52,
+     560,
+     110,
+     -25
+    ],
+    "fill": [
+     255,
+     255,
+     255
+    ],
+    "bands": [
+     65,
+     510,
+     796,
+     1346,
+     1978,
+     2356,
+     2891,
+     3367
+    ],
+    "menu": [
+     [
+      10,
+      2,
+      8,
+      3
+     ],
+     [
+      21,
+      2,
+      5,
+      2
+     ],
+     [
+      28,
+      2,
+      6,
+      2
+     ],
+     [
+      35,
+      2,
+      6,
+      2
+     ],
+     [
+      77,
+      2,
+      5,
+      4
+     ],
+     [
+      83,
+      1,
+      7,
+      4
+     ]
+    ],
+    "heading": [
+     10,
+     16,
+     43,
+     13
+    ],
+    "media": null,
+    "action": [
+     23,
+     41,
+     14,
+     5
+    ],
+    "rhythm": [
+     49,
+     32,
+     61,
+     70,
+     42,
+     59
+    ],
+    "tones": [
+     31,
+     30,
+     32,
+     31,
+     31,
+     30,
+     29,
+     28,
+     31,
+     30,
+     29,
+     31,
+     30,
+     29,
+     31,
+     31,
+     31,
+     31,
+     31,
+     30,
+     31,
+     31,
+     31,
+     31
+    ],
+    "accent": null
+   },
+   "controls": 24,
+   "findings": [
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.00:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.08:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    }
+   ],
+   "counts": {
+    "contrast": 2
+   },
+   "inspectMs": 1374,
+   "image": "desktop.jpg",
+   "frames": [
+    0,
+    430,
+    860,
+    1290,
+    1720,
+    2150,
+    2580,
+    3010
+   ],
+   "elapsedMs": 1865
+  },
+  {
+   "height": 844,
+   "width": 390,
+   "reduced": false,
+   "scroll": 4883,
+   "firstBytes": 866091,
+   "samples": 123,
+   "shape": {
+    "type": [
+     30,
+     560,
+     110,
+     -25
+    ],
+    "fill": [
+     255,
+     255,
+     255
+    ],
+    "bands": [
+     65,
+     795,
+     1241,
+     1856,
+     2858,
+     3449,
+     4211,
+     4811
+    ],
+    "heading": [
+     4,
+     13,
+     92,
+     8
+    ],
+    "media": null,
+    "action": [
+     4,
+     43,
+     50,
+     5
+    ],
+    "rhythm": [
+     87,
+     53,
+     73,
+     119,
+     70,
+     90
+    ]
+   },
+   "controls": 22,
+   "findings": [
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.00:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.08:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "scattered-copy",
+     "where": "#root > div:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1)",
+     "what": "12 small text groups spread across the opening. Use one paragraph by the title. Move labels to the next view."
+    }
+   ],
+   "counts": {
+    "contrast": 2,
+    "scattered-copy": 1
+   },
+   "inspectMs": 1191,
+   "image": "phone.jpg",
+   "frames": [
+    0,
+    444,
+    888,
+    1332,
+    1776,
+    2220,
+    2663,
+    3107,
+    3551,
+    3995,
+    4439,
+    4883
+   ],
+   "elapsedMs": 1752
+  },
+  {
+   "height": 768,
+   "width": 1024,
+   "reduced": false,
+   "scroll": 3230,
+   "firstBytes": 866091,
+   "samples": 123,
+   "shape": {
+    "type": [
+     52,
+     560,
+     110,
+     -25
+    ],
+    "fill": [
+     255,
+     255,
+     255
+    ],
+    "menu": [
+     [
+      2,
+      2,
+      11,
+      4
+     ],
+     [
+      18,
+      3,
+      7,
+      3
+     ],
+     [
+      27,
+      3,
+      8,
+      3
+     ],
+     [
+      37,
+      3,
+      8,
+      3
+     ],
+     [
+      80,
+      2,
+      7,
+      5
+     ],
+     [
+      87,
+      2,
+      10,
+      5
+     ]
+    ],
+    "heading": [
+     2,
+     19,
+     51,
+     15
+    ],
+    "media": null,
+    "action": [
+     21,
+     52,
+     19,
+     6
+    ],
+    "rhythm": [
+     62,
+     37,
+     72,
+     82,
+     49,
+     70
+    ]
+   },
+   "controls": 24,
+   "findings": [
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.00:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.08:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "scattered-copy",
+     "where": "#root > div:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1)",
+     "what": "12 small text groups spread across the opening. Use one paragraph by the title. Move labels to the next view."
+    }
+   ],
+   "counts": {
+    "contrast": 2,
+    "scattered-copy": 1
+   },
+   "inspectMs": 1200,
+   "image": "1024x768.jpg",
+   "elapsedMs": 1224
+  },
+  {
+   "height": 1024,
+   "width": 768,
+   "reduced": false,
+   "scroll": 3684,
+   "firstBytes": 866091,
+   "samples": 126,
+   "shape": {
+    "type": [
+     44,
+     560,
+     110,
+     -25
+    ],
+    "fill": [
+     255,
+     255,
+     255
+    ],
+    "menu": [
+     [
+      3,
+      2,
+      15,
+      3
+     ],
+     [
+      23,
+      2,
+      10,
+      2
+     ],
+     [
+      36,
+      2,
+      10,
+      2
+     ],
+     [
+      50,
+      2,
+      11,
+      2
+     ],
+     [
+      73,
+      1,
+      9,
+      4
+     ],
+     [
+      83,
+      1,
+      14,
+      4
+     ]
+    ],
+    "heading": [
+     3,
+     11,
+     94,
+     5
+    ],
+    "media": null,
+    "action": [
+     28,
+     26,
+     26,
+     4
+    ],
+    "rhythm": [
+     60,
+     34,
+     56,
+     84,
+     41,
+     52
+    ]
+   },
+   "controls": 25,
+   "findings": [
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.00:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.08:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "headline",
+     "where": "section:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > h2:nth-of-type(1)",
+     "what": "3 lines. Aim for two at most. Try more width, a new break or a smaller readable size. Keep the subject, verb and conditions. Fit the place, date or price beside the heading."
+    },
+    {
+     "level": "review",
+     "code": "scattered-copy",
+     "where": "#root > div:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1)",
+     "what": "12 small text groups spread across the opening. Use one paragraph by the title. Move labels to the next view."
+    }
+   ],
+   "counts": {
+    "contrast": 2,
+    "headline": 1,
+    "scattered-copy": 1
+   },
+   "inspectMs": 1181,
+   "image": "768x1024.jpg",
+   "elapsedMs": 1199
+  },
+  {
+   "height": 720,
+   "width": 320,
+   "reduced": true,
+   "scroll": 5372,
+   "firstBytes": 866091,
+   "samples": 123,
+   "shape": {
+    "type": [
+     30,
+     560,
+     110,
+     -25
+    ],
+    "fill": [
+     255,
+     255,
+     255
+    ],
+    "heading": [
+     5,
+     16,
+     90,
+     9
+    ],
+    "media": null,
+    "action": [
+     5,
+     55,
+     61,
+     6
+    ],
+    "rhythm": [
+     105,
+     65,
+     89,
+     144,
+     85,
+     106
+    ]
+   },
+   "controls": 22,
+   "findings": [
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.00:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.08:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "scattered-copy",
+     "where": "#root > div:nth-of-type(1) > main:nth-of-type(1) > section:nth-of-type(1)",
+     "what": "12 small text groups spread across the opening. Use one paragraph by the title. Move labels to the next view."
+    }
+   ],
+   "counts": {
+    "contrast": 2,
+    "scattered-copy": 1
+   },
+   "inspectMs": 989,
+   "image": "320x720.jpg",
+   "reflow": [
+    {
+     "standard": 16,
+     "root": 16,
+     "extra": 0
+    },
+    {
+     "standard": 20,
+     "root": 20,
+     "extra": 0
+    },
+    {
+     "standard": 32,
+     "root": 32,
+     "extra": 0
+    }
+   ],
+   "elapsedMs": 1210
+  }
+ ],
+ "readyMs": 418,
+ "sampledMs": 7669,
+ "elapsedMs": 8061,
+ "page": "page.jpg",
+ "overview": "overview.jpg"
+}

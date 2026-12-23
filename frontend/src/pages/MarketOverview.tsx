@@ -40,7 +40,7 @@ import {
   Spinner,
   StatCard,
 } from '../components/ui'
-import { CHART_COLORS, axisProps, shortPeriod } from '../lib/charts'
+import { CHART_COLORS, SERIES_COLORS, axisProps, gridProps, shortPeriod } from '../lib/charts'
 import { SectionTabs, TREND_TABS } from '../components/SectionTabs'
 
 const RANGES = [
@@ -56,7 +56,7 @@ function isoDaysAgo(days: number): string {
   return date.toISOString().slice(0, 10)
 }
 
-export default function Overview() {
+export default function MarketOverview() {
   const [role, setRole] = useState('')
   const [location, setLocation] = useState('')
   const [experience, setExperience] = useState('')
@@ -82,6 +82,8 @@ export default function Overview() {
   ])
 
   const filters = data?.breakdown
+  const hasFilters = Boolean(role || location || experience || category || range)
+
   const trend = useMemo(() => {
     if (!data) return []
     const periods = new Set<string>()
@@ -107,16 +109,17 @@ export default function Overview() {
       <SectionTabs tabs={TREND_TABS} />
       <PageHeader
         title="Market overview"
-        description="Skill demand computed from the job listings stored in SkillCurrent. Every chart shows its sample size and date range."
+        description="Skill demand calculated from stored job listings. Every chart reports its sample size and date span."
         actions={
-          <Link to="/career" className="btn-accent">
+          <Link to="/career" className="ts-button">
             Check my skill gap
           </Link>
         }
       />
 
-      <div className="card mb-4 flex flex-wrap items-end gap-3 px-4 py-3">
-        <label className="min-w-[150px] flex-1">
+      {/* Shared filter bar */}
+      <div className="sheet mb-5 flex flex-wrap items-end gap-3 p-4">
+        <label className="min-w-[148px] flex-1">
           <span className="label">Job role</span>
           <select className="input" value={role} onChange={(event) => setRole(event.target.value)}>
             <option value="">All roles</option>
@@ -127,7 +130,7 @@ export default function Overview() {
             ))}
           </select>
         </label>
-        <label className="min-w-[150px] flex-1">
+        <label className="min-w-[140px] flex-1">
           <span className="label">Location</span>
           <select className="input" value={location} onChange={(event) => setLocation(event.target.value)}>
             <option value="">All locations</option>
@@ -138,7 +141,7 @@ export default function Overview() {
             ))}
           </select>
         </label>
-        <label className="min-w-[140px] flex-1">
+        <label className="min-w-[130px] flex-1">
           <span className="label">Experience</span>
           <select className="input" value={experience} onChange={(event) => setExperience(event.target.value)}>
             <option value="">All levels</option>
@@ -149,8 +152,8 @@ export default function Overview() {
             ))}
           </select>
         </label>
-        <label className="min-w-[150px] flex-1">
-          <span className="label">Skill category</span>
+        <label className="min-w-[148px] flex-1">
+          <span className="label">Category</span>
           <select className="input" value={category} onChange={(event) => setCategory(event.target.value)}>
             <option value="">All categories</option>
             {data?.breakdown.categories.map((item) => (
@@ -160,7 +163,7 @@ export default function Overview() {
             ))}
           </select>
         </label>
-        <label className="min-w-[150px] flex-1">
+        <label className="min-w-[140px] flex-1">
           <span className="label">Date range</span>
           <select className="input" value={range} onChange={(event) => setRange(Number(event.target.value))}>
             {RANGES.map((option) => (
@@ -170,9 +173,10 @@ export default function Overview() {
             ))}
           </select>
         </label>
-        {(role || location || experience || category || range) && (
+        {hasFilters && (
           <button
-            className="btn-ghost btn-sm"
+            type="button"
+            className="btn-ghost btn-sm h-9 px-3"
             onClick={() => {
               setRole('')
               setLocation('')
@@ -192,11 +196,11 @@ export default function Overview() {
         <Spinner label="Loading market analytics" />
       ) : data ? (
         <>
-          {data.summary.data_kind === 'sample' && (
-            <div className="mb-4">
+          {data.summary.sample_listings > 0 && (
+            <div className="mb-5">
               <Note tone="warn">
-                <strong>Sample data.</strong> These listings are a labelled synthetic dataset included with the
-                product. Import your own CSV or a licensed dataset to analyse verified market data.
+                <strong>Sample data included.</strong> {data.summary.sample_listings.toLocaleString()} of{' '}
+                {data.summary.total_listings.toLocaleString()} listings are labelled synthetic. Import your own CSV or a licensed feed in Data sources for verified figures.
               </Note>
             </div>
           )}
@@ -205,50 +209,46 @@ export default function Overview() {
             <StatCard
               label="Listings analysed"
               value={data.summary.total_listings.toLocaleString()}
-              hint={`${data.sample_size.toLocaleString()} in the current filter`}
-              icon={<BriefcaseBusiness size={16} />}
+              hint={`${data.sample_size.toLocaleString()} in current filter`}
+              icon={<BriefcaseBusiness size={15} />}
             />
             <StatCard
               label="Unique skills found"
               value={data.summary.unique_skills}
-              hint={`${data.summary.taxonomy_skills} skills in the catalogue`}
-              icon={<Layers size={16} />}
-              tone="teal"
+              hint={`${data.summary.taxonomy_skills} in catalogue`}
+              icon={<Layers size={15} />}
             />
             <StatCard
               label="Job roles"
               value={data.summary.roles_analysed}
-              hint="Roles observed in the listings"
-              icon={<Users size={16} />}
-              tone="navy"
+              hint="Observed in listings"
+              icon={<Users size={15} />}
             />
             <StatCard
               label="Skills per listing"
               value={data.summary.avg_skills_per_listing}
-              hint="Average after extraction"
-              icon={<Sparkles size={16} />}
-              tone="amber"
+              hint="Average extracted"
+              icon={<Sparkles size={15} />}
             />
             <StatCard
               label="Data sources"
               value={data.summary.sources}
-              hint={data.summary.latest_listing ? `Latest listing ${data.summary.latest_listing}` : 'No listings yet'}
-              icon={<Database size={16} />}
-              tone="green"
+              hint={data.summary.latest_listing ? `Latest ${data.summary.latest_listing}` : 'None yet'}
+              icon={<Database size={15} />}
             />
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card className="xl:col-span-2">
+          <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <Card className="overflow-hidden xl:col-span-2">
               <CardHeader
                 title="Skill demand over time"
-                subtitle="Monthly share of listings that mention the top five skills"
+                subtitle="Monthly share of listings mentioning the top five skills"
               />
-              <div className="h-64 px-2 py-3">
+              <div className="h-64 px-3 py-4">
                 {trend.length ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trend} margin={{ top: 5, right: 12, left: -12, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1d2f47" vertical={false} />
+                      <CartesianGrid {...gridProps} vertical={false} />
                       <XAxis dataKey="period" {...axisProps} />
                       <YAxis unit="%" {...axisProps} />
                       <Tooltip formatter={(value: number) => `${Number(value).toFixed(1)}%`} />
@@ -257,55 +257,59 @@ export default function Overview() {
                           key={series.skill_id}
                           type="monotone"
                           dataKey={series.skill_name}
-                          stroke={CHART_COLORS[index % CHART_COLORS.length]}
-                          strokeWidth={2}
+                          stroke={SERIES_COLORS[index % SERIES_COLORS.length]}
+                          strokeWidth={index === 0 ? 2.5 : 1.5}
                           dot={false}
                         />
                       ))}
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
-                  <p className="py-12 text-center text-sm text-navy-400">No data for this selection.</p>
+                  <p className="py-16 text-center text-sm text-ink-muted">No trend data for this filter.</p>
                 )}
               </div>
-              <div className="flex flex-wrap gap-3 border-t border-navy-100 px-4 py-2.5 text-[11px] text-navy-500">
+              <div className="flex flex-wrap gap-4 border-t border-line-subtle px-5 py-2.5 text-xs text-ink-secondary">
                 {data.top_series.map((series, index) => (
                   <span key={series.skill_id} className="inline-flex items-center gap-1.5">
                     <span
                       className="h-2 w-2 rounded-full"
-                      style={{ background: CHART_COLORS[index % CHART_COLORS.length] }}
+                      style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }}
                     />
-                    {series.skill_name}
+                    <span className={index === 0 ? 'font-semibold text-ink' : ''}>{series.skill_name}</span>
                   </span>
                 ))}
               </div>
               <Provenance sampleSize={data.sample_size} dateRange={data.date_range} />
             </Card>
 
-            <Card>
-              <CardHeader title="Top 10 in-demand skills" subtitle="Share of the current sample" />
+            <Card className="overflow-hidden">
+              <CardHeader title="Top 10 skills" subtitle="Share of current sample" />
               <div className="h-72 px-2 py-3">
                 {topSkills.length ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={topSkills} layout="vertical" margin={{ top: 0, right: 16, left: 12, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1d2f47" horizontal={false} />
+                    <BarChart data={topSkills} layout="vertical" margin={{ top: 0, right: 16, left: 10, bottom: 0 }}>
+                      <CartesianGrid {...gridProps} horizontal={false} />
                       <XAxis type="number" unit="%" {...axisProps} />
-                      <YAxis type="category" dataKey="skill_name" width={92} {...axisProps} />
+                      <YAxis type="category" dataKey="skill_name" width={94} {...axisProps} />
                       <Tooltip formatter={(value: number) => `${Number(value).toFixed(1)}%`} />
-                      <Bar dataKey="demand_percentage" radius={[0, 4, 4, 0]} fill="#16C7D5" barSize={12} />
+                      <Bar dataKey="demand_percentage" radius={[0, 3, 3, 0]} barSize={12}>
+                        {topSkills.map((entry, idx) => (
+                          <Cell key={entry.skill_id} fill={idx === 0 ? '#0B6B6B' : '#47505C'} />
+                        ))}
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <p className="py-12 text-center text-sm text-navy-400">No data yet.</p>
+                  <p className="py-16 text-center text-sm text-ink-muted">No skills in this filter.</p>
                 )}
               </div>
             </Card>
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card>
-              <CardHeader title="Skill category distribution" subtitle="Listings mentioning each category" />
-              <div className="h-60 px-2 py-3">
+            <Card className="overflow-hidden">
+              <CardHeader title="Category mix" subtitle="Listings mentioning each skill area" />
+              <div className="h-56 px-2 py-3">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -313,7 +317,7 @@ export default function Overview() {
                       dataKey="count"
                       nameKey="name"
                       innerRadius={48}
-                      outerRadius={78}
+                      outerRadius={76}
                       paddingAngle={2}
                     >
                       {categoryData.map((entry, index) => (
@@ -324,7 +328,7 @@ export default function Overview() {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 border-t border-navy-100 px-4 py-2.5 text-[11px] text-navy-500">
+              <div className="grid grid-cols-2 gap-1.5 border-t border-line-subtle px-5 py-3 text-xs text-ink-secondary">
                 {categoryData.map((entry, index) => (
                   <span key={entry.name} className="flex items-center gap-1.5 truncate">
                     <span
@@ -337,35 +341,51 @@ export default function Overview() {
               </div>
             </Card>
 
-            <Card>
-              <CardHeader title="Job role distribution" subtitle="Listings per role in the filter" />
+            <Card className="overflow-hidden">
+              <CardHeader title="Job roles" subtitle="Listings per role" />
               <div className="h-72 px-2 py-3">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={data.breakdown.roles.slice(0, 8)}
                     layout="vertical"
-                    margin={{ top: 0, right: 16, left: 8, bottom: 0 }}
+                    margin={{ top: 0, right: 16, left: 6, bottom: 0 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1d2f47" horizontal={false} />
+                    <CartesianGrid {...gridProps} horizontal={false} />
                     <XAxis type="number" allowDecimals={false} {...axisProps} />
-                    <YAxis type="category" dataKey="name" width={124} tick={{ fill: '#9fb0d0', fontSize: 10 }} axisLine={{ stroke: '#22354d' }} tickLine={false} />
+                    <YAxis
+                      type="category"
+                      dataKey="name"
+                      width={126}
+                      tick={{ fill: '#47505C', fontSize: 10.5 }}
+                      axisLine={{ stroke: '#DFE3E8' }}
+                      tickLine={false}
+                    />
                     <Tooltip />
-                    <Bar dataKey="count" radius={[0, 4, 4, 0]} fill="#3B82F6" barSize={11} />
+                    <Bar dataKey="count" radius={[0, 3, 3, 0]} fill="#3E4C5E" barSize={11} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </Card>
 
-            <Card>
+            <Card className="overflow-hidden">
               <CardHeader title="Demand by location" subtitle="Listings posted per location" />
               <div className="h-72 px-2 py-3">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.breakdown.locations.slice(0, 8)} margin={{ top: 0, right: 8, left: -18, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1d2f47" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fill: '#9fb0d0', fontSize: 9 }} axisLine={{ stroke: '#22354d' }} tickLine={false} interval={0} angle={-20} textAnchor="end" height={48} />
+                    <CartesianGrid {...gridProps} vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fill: '#47505C', fontSize: 9.5 }}
+                      axisLine={{ stroke: '#DFE3E8' }}
+                      tickLine={false}
+                      interval={0}
+                      angle={-22}
+                      textAnchor="end"
+                      height={52}
+                    />
                     <YAxis allowDecimals={false} {...axisProps} />
                     <Tooltip />
-                    <Bar dataKey="count" radius={[4, 4, 0, 0]} fill="#60A5FA" barSize={14} />
+                    <Bar dataKey="count" radius={[3, 3, 0, 0]} fill="#0B6B6B" barSize={15} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -373,36 +393,38 @@ export default function Overview() {
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card className="xl:col-span-2">
+            <Card className="overflow-hidden xl:col-span-2">
               <CardHeader
                 title="Fastest moving skills"
-                subtitle="Latest 90-day window against the previous window"
+                subtitle="Latest 90-day window compared with the previous window"
                 action={
-                  <Link to="/emerging" className="text-xs font-semibold text-teal-300 hover:underline">
-                    All emerging skills
+                  <Link to="/emerging" className="text-xs font-semibold text-accent hover:underline underline-offset-2">
+                    View emerging skills
                   </Link>
                 }
               />
-              <div className="divide-y divide-white/10">
+              <div className="divide-y divide-line-subtle">
                 {emerging.length === 0 && (
-                  <p className="px-4 py-8 text-center text-sm text-navy-400">Not enough listings in both windows.</p>
+                  <p className="px-5 py-8 text-center text-sm text-ink-muted">
+                    Not enough listings in both comparison windows.
+                  </p>
                 )}
                 {emerging.map((skill) => (
-                  <div key={skill.skill_id} className="flex items-center gap-3 px-4 py-2.5">
+                  <div key={skill.skill_id} className="flex items-center gap-3 px-5 py-3">
                     <span
-                      className={`rounded-md p-1.5 ${
-                        skill.status === 'declining'
-                          ? 'bg-rose-500/10 text-rose-400'
-                          : 'bg-emerald-500/10 text-emerald-400'
-                      }`}
+                      className={
+                        skill.status === 'declining' ? 'text-status-neg' : 'text-status-pos'
+                      }
                     >
-                      {skill.status === 'declining' ? <TrendingDown size={14} /> : <TrendingUp size={14} />}
+                      {skill.status === 'declining' ? <TrendingDown size={15} /> : <TrendingUp size={15} />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{skill.skill_name}</p>
-                      <p className="truncate text-[11px] text-navy-400">{skill.category} · {skill.explanation}</p>
+                      <p className="truncate text-sm font-semibold text-ink">{skill.skill_name}</p>
+                      <p className="truncate text-xs text-ink-muted">
+                        {skill.category} · {skill.explanation}
+                      </p>
                     </div>
-                    <Badge tone={skill.status === 'declining' ? 'red' : skill.status === 'new' ? 'violet' : 'green'}>
+                    <Badge tone={skill.status === 'declining' ? 'red' : skill.status === 'new' ? 'blue' : 'green'}>
                       {skill.status}
                     </Badge>
                     <ChangeBadge value={skill.change_pp} />
@@ -411,23 +433,23 @@ export default function Overview() {
               </div>
             </Card>
 
-            <Card>
-              <CardHeader title="Most demanded skills" subtitle="With change against the comparison window" />
-              <div className="divide-y divide-white/10">
+            <Card className="overflow-hidden">
+              <CardHeader title="Most demanded skills" subtitle="Share of filtered listings" />
+              <div className="divide-y divide-line-subtle">
                 {data.top_skills.slice(0, 6).map((skill) => (
-                  <div key={skill.skill_id} className="px-4 py-2.5">
+                  <div key={skill.skill_id} className="px-5 py-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-medium text-white">{skill.skill_name}</p>
-                      <span className="shrink-0 text-xs font-semibold text-navy-200">
+                      <p className="truncate text-sm font-semibold text-ink">{skill.skill_name}</p>
+                      <span className="shrink-0 text-xs font-semibold text-ink tabular-nums">
                         {skill.demand_percentage.toFixed(1)}%
                       </span>
                     </div>
-                    <div className="mt-1.5 flex items-center gap-2">
+                    <div className="mt-1.5">
                       <ProgressBar value={skill.demand_percentage} />
                     </div>
-                    <div className="mt-1 flex items-center justify-between">
-                      <p className="text-[11px] text-navy-400">
-                        {skill.count} of {data.sample_size} listings
+                    <div className="mt-1.5 flex items-center justify-between">
+                      <p className="text-xs text-ink-muted tabular-nums">
+                        {skill.count} of {data.sample_size}
                       </p>
                       <ChangeBadge value={skill.change_pp} />
                     </div>
@@ -437,10 +459,10 @@ export default function Overview() {
             </Card>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-navy-400">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
               <CalendarClock size={13} />
-              Last data update: {data.summary.last_update ? new Date(data.summary.last_update).toLocaleString() : '—'}
+              Last updated: {data.summary.last_update ? new Date(data.summary.last_update).toLocaleString() : '—'}
             </span>
             <span>{data.limitations}</span>
           </div>

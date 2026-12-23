@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { get, patch, post } from '../lib/api'
 import type { RoleOverview, UserSkill } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { useAuth } from '../lib/auth'
 import { SkillsEditor } from '../components/SkillsEditor'
 import { Badge, Card, CardHeader, ErrorNote, PageHeader, Spinner } from '../components/ui'
-import { Link } from 'react-router-dom'
 
 const EXPERIENCE = ['intern', 'entry', 'mid', 'senior', 'lead']
 
@@ -85,30 +85,33 @@ export default function SettingsPage() {
   return (
     <div className="animate-in">
       <PageHeader
-        title="Profile & Settings"
-        description="Your profile powers your gap analysis and your roadmap."
+        title="Profile & settings"
+        description="Your profile and saved skills power every gap analysis and roadmap recommendation."
         actions={
-          <Link to="/sources" className="btn-ghost">
-            Data Sources
+          <Link to="/sources" className="btn-secondary">
+            Data sources
           </Link>
         }
       />
 
       <ErrorNote error={error} />
       {message && (
-        <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+        <div
+          role="status"
+          className="mb-4 rounded-lg border border-status-pos-border bg-status-pos-soft px-3.5 py-2.5 text-[13px] text-status-pos-ink"
+        >
           {message}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <Card className="overflow-hidden">
           <CardHeader
-            title="Profile and career preferences"
-            subtitle="Saved to the database"
+            title="Profile preferences"
+            subtitle="Saved to your account"
             action={<Badge tone="teal">{user?.role}</Badge>}
           />
-          <form onSubmit={saveProfile} className="space-y-3 px-4 py-3">
+          <form onSubmit={saveProfile} className="space-y-4 p-5">
             <label className="block">
               <span className="label">Full name</span>
               <input
@@ -120,13 +123,13 @@ export default function SettingsPage() {
             </label>
             <label className="block">
               <span className="label">Email</span>
-              <input className="input bg-[#111D32]/5 text-navy-400" value={user?.email ?? ''} disabled />
+              <input className="input" value={user?.email ?? ''} disabled />
             </label>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <label className="block">
                 <span className="label">Experience level</span>
                 <select
-                  className="input"
+                  className="input capitalize"
                   value={form.experience_level}
                   onChange={(event) => setForm({ ...form, experience_level: event.target.value })}
                 >
@@ -138,7 +141,7 @@ export default function SettingsPage() {
                 </select>
               </label>
               <label className="block">
-                <span className="label">Education / background</span>
+                <span className="label">Education</span>
                 <input
                   className="input"
                   value={form.education}
@@ -147,7 +150,7 @@ export default function SettingsPage() {
                 />
               </label>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <label className="block">
                 <span className="label">Preferred role</span>
                 <select
@@ -176,22 +179,22 @@ export default function SettingsPage() {
             <label className="block">
               <span className="label">Career goals</span>
               <textarea
-                className="input min-h-[80px]"
+                className="input min-h-[84px] py-2"
                 value={form.career_goals}
                 onChange={(event) => setForm({ ...form, career_goals: event.target.value })}
-                placeholder="What do you want to learn and reach next?"
+                placeholder="What role or area do you want to reach next?"
               />
             </label>
-            <button className="btn-primary" disabled={busy}>
+            <button className="ts-button" disabled={busy}>
               {busy ? 'Saving…' : 'Save profile'}
             </button>
           </form>
         </Card>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader title="My skills" subtitle="Add, update or remove skills and proficiency levels" />
-            <div className="px-4 py-3">
+        <div className="space-y-5">
+          <Card className="overflow-hidden">
+            <CardHeader title="My skills" subtitle="Add, adjust proficiency, or remove saved skills" />
+            <div className="p-5">
               {profile.loading && skills.length === 0 ? (
                 <Spinner label="Loading skills" />
               ) : (
@@ -200,9 +203,9 @@ export default function SettingsPage() {
             </div>
           </Card>
 
-          <Card>
-            <CardHeader title="Change password" subtitle="At least 8 characters with a number" />
-            <form onSubmit={changePassword} className="space-y-3 px-4 py-3">
+          <Card className="overflow-hidden">
+            <CardHeader title="Password & session" subtitle="At least 8 characters including a number" />
+            <form onSubmit={changePassword} className="space-y-4 p-5">
               <label className="block">
                 <span className="label">Current password</span>
                 <input
@@ -224,11 +227,15 @@ export default function SettingsPage() {
                   minLength={8}
                 />
               </label>
-              <div className="flex items-center justify-between">
-                <button className="btn-ghost" disabled={busy}>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button className="btn-secondary" disabled={busy}>
                   Update password
                 </button>
-                <button type="button" className="text-xs font-medium text-rose-400 hover:underline" onClick={logout}>
+                <button
+                  type="button"
+                  className="text-xs font-semibold text-status-neg-ink hover:underline underline-offset-2"
+                  onClick={logout}
+                >
                   Sign out
                 </button>
               </div>

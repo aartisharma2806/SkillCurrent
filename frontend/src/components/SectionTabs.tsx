@@ -4,17 +4,17 @@ export function SectionTabs({ tabs }: { tabs: { to: string; label: string }[] })
   return (
     <nav
       aria-label="Section pages"
-      className="mb-5 flex w-full gap-1 overflow-x-auto rounded-2xl border border-[#243650] bg-[#111D32]/80 p-1.5 shadow-card backdrop-blur sm:w-fit"
+      className="mb-5 flex w-full gap-5 overflow-x-auto border-b border-line"
     >
       {tabs.map((tab) => (
         <NavLink
           key={tab.to}
           to={tab.to}
           className={({ isActive }) =>
-            `shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+            `shrink-0 whitespace-nowrap border-b-2 pb-2.5 pt-1 text-[13.5px] font-medium transition-colors ${
               isActive
-                ? 'bg-brand-500 text-white shadow-glow'
-                : 'text-navy-300 hover:bg-white/5 hover:text-white'
+                ? 'border-accent text-ink'
+                : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink'
             }`
           }
         >
@@ -34,6 +34,6 @@ export const TREND_TABS = [
 ]
 
 export const CAREER_TABS = [
-  { to: '/career', label: 'My gap analysis' },
-  { to: '/roles', label: 'Explore target roles' },
+  { to: '/career', label: 'Gap analysis' },
+  { to: '/roles', label: 'Target roles' },
 ]

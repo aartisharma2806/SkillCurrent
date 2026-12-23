@@ -1,28 +1,32 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CalendarDays, CheckCircle2, Circle, ListPlus, PlayCircle, Trash2 } from 'lucide-react'
 import { del, get, patch, post } from '../lib/api'
 import type { CareerTarget, GapItem, Plan, PlanItem, UserSkill } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
-import {
-  Badge,
-  Card,
-  CardHeader,
-  EmptyState,
-  ErrorNote,
-  Note,
-  PageHeader,
-  ProgressBar,
-  Spinner,
-} from '../components/ui'
+import { Badge, EmptyState, ErrorNote, Note, ProgressBar, Spinner } from '../components/ui'
+import { AiLoader } from '../components/AiLoader'
 
-const PRIORITY_TONE: Record<string, 'red' | 'amber' | 'slate'> = { high: 'red', medium: 'amber', low: 'slate' }
+const PRIORITY_TONE: Record<string, 'red' | 'amber' | 'slate'> = {
+  high: 'red',
+  medium: 'amber',
+  low: 'slate',
+}
 
 const STAGE_LABEL: Record<string, string> = {
-  foundation: 'Start here',
-  core: 'Build the core',
-  applied: 'Apply it',
-  advanced: 'Go deeper',
+  foundation: 'Foundation',
+  core: 'Core',
+  applied: 'Applied',
+  advanced: 'Advanced',
 }
+
+type StatusKey = 'todo' | 'in_progress' | 'completed'
+
+const COLUMNS: { key: StatusKey; label: string; emptyText: string }[] = [
+  { key: 'todo', label: 'To do', emptyText: 'No queued skills. Add gaps below or generate a roadmap.' },
+  { key: 'in_progress', label: 'In progress', emptyText: 'Nothing in progress yet. Start one skill from To do.' },
+  { key: 'completed', label: 'Completed', emptyText: 'Completed skills appear here as you finish them.' },
+]
 
 export default function LearningPlanner() {
   const targets = useAsync<CareerTarget[]>(() => get('/career-targets'), [])
@@ -31,10 +35,16 @@ export default function LearningPlanner() {
   const [targetId, setTargetId] = useState<number | null>(null)
   const [activePlanId, setActivePlanId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [generatingRoadmap, setGeneratingRoadmap] = useState(false)
   const [planTitle, setPlanTitle] = useState('')
   const [planDate, setPlanDate] = useState('')
   const [showCreate, setShowCreate] = useState(false)
+  const [showRecommendations, setShowRecommendations] = useState(false)
+  const [activeStage, setActiveStage] = useState<StatusKey>('in_progress')
+  // Optimistic status overrides keyed by PlanItem.id for instant handover updates with rollback
+  const [optimistic, setOptimistic] = useState<Record<number, StatusKey>>({})
 
   useEffect(() => {
     if (targetId === null && targets.data?.length) setTargetId(targets.data[0].id)
@@ -44,8 +54,15 @@ export default function LearningPlanner() {
     if (activePlanId === null && plans.data?.length) setActivePlanId(plans.data[0].id)
   }, [plans.data, activePlanId])
 
-  const priorities = useAsync<{ role_name: string; coverage_score: number; high: GapItem[]; medium: GapItem[]; low: GapItem[]; methodology: string }>(
-    () => (targetId ? get(`/career-targets/${targetId}/priorities`) : Promise.resolve(null as unknown as never)),
+  const priorities = useAsync<{
+    role_name: string
+    coverage_score: number
+    high: GapItem[]
+    medium: GapItem[]
+    low: GapItem[]
+    methodology: string
+  } | null>(
+    () => (targetId ? get(`/career-targets/${targetId}/priorities`) : Promise.resolve(null)),
     [targetId],
   )
 
@@ -54,30 +71,50 @@ export default function LearningPlanner() {
     [plans.data, activePlanId],
   )
 
-  const orderedItems = useMemo(() => {
+  const itemsWithStatus = useMemo(() => {
     if (!activePlan) return []
-    return [...activePlan.items].sort(
-      (a, b) => (a.roadmap_order ?? 0) - (b.roadmap_order ?? 0),
-    )
-  }, [activePlan])
+    return [...activePlan.items]
+      .sort((a, b) => (a.roadmap_order ?? 0) - (b.roadmap_order ?? 0))
+      .map((item) => ({
+        ...item,
+        status: optimistic[item.id] ?? (item.status as StatusKey),
+      }))
+  }, [activePlan, optimistic])
+
+  const grouped = useMemo(() => {
+    return {
+      todo: itemsWithStatus.filter((i) => i.status === 'todo'),
+      in_progress: itemsWithStatus.filter((i) => i.status === 'in_progress'),
+      completed: itemsWithStatus.filter((i) => i.status === 'completed'),
+    }
+  }, [itemsWithStatus])
+
+  const completedCount = grouped.completed.length
+  const totalCount = itemsWithStatus.length
+  const liveProgress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0
 
   const generateRoadmap = async () => {
     if (!targetId) return
     setBusy(true)
+    setGeneratingRoadmap(true)
     setError(null)
+    setNotice(null)
     try {
       const plan = await post<Plan>('/learning-plans/generate-roadmap', {
         target_id: targetId,
         title: planTitle.trim() || undefined,
       })
       setPlanTitle('')
+      setOptimistic({})
       plans.reload()
       setActivePlanId(plan.id)
       setShowCreate(false)
+      setNotice(`Generated roadmap “${plan.title}” with ${plan.items.length} skills.`)
     } catch (err) {
       setError((err as Error).message)
     } finally {
       setBusy(false)
+      setGeneratingRoadmap(false)
     }
   }
 
@@ -85,6 +122,7 @@ export default function LearningPlanner() {
     if (!targetId) return
     setBusy(true)
     setError(null)
+    setNotice(null)
     try {
       const target = targets.data?.find((item) => item.id === targetId)
       const plan = await post<Plan>('/learning-plans', {
@@ -98,6 +136,7 @@ export default function LearningPlanner() {
       plans.reload()
       setActivePlanId(plan.id)
       setShowCreate(false)
+      setNotice(`Created empty plan “${plan.title}”.`)
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -107,6 +146,7 @@ export default function LearningPlanner() {
 
   const addSkill = async (item: GapItem) => {
     setError(null)
+    setNotice(null)
     try {
       let planId = activePlanId
       if (!planId) {
@@ -125,325 +165,502 @@ export default function LearningPlanner() {
         priority: item.priority ?? 'medium',
       })
       plans.reload()
+      setNotice(`Added ${item.skill_name} to To do.`)
     } catch (err) {
       setError((err as Error).message)
     }
   }
 
-  const updateItem = async (item: PlanItem, changes: Record<string, unknown>) => {
+  const moveItem = async (item: PlanItem, nextStatus: StatusKey) => {
     if (!activePlan) return
     setError(null)
+    setNotice(null)
+    setOptimistic((prev) => ({ ...prev, [item.id]: nextStatus }))
     try {
-      await patch<Plan>(`/learning-plans/${activePlan.id}/items/${item.id}`, changes)
-      plans.reload()
+      await patch<Plan>(`/learning-plans/${activePlan.id}/items/${item.id}`, { status: nextStatus })
+      await plans.reload()
+      setOptimistic((prev) => {
+        const copy = { ...prev }
+        delete copy[item.id]
+        return copy
+      })
     } catch (err) {
-      setError((err as Error).message)
+      // Roll back optimistic move and name the affected skill
+      setOptimistic((prev) => {
+        const copy = { ...prev }
+        delete copy[item.id]
+        return copy
+      })
+      setError(`Could not move ${item.skill_name}: ${(err as Error).message}`)
     }
   }
 
   const removeItem = async (item: PlanItem) => {
     if (!activePlan) return
+    setError(null)
+    setNotice(null)
     try {
       await del<Plan>(`/learning-plans/${activePlan.id}/items/${item.id}`)
       plans.reload()
+      setNotice(`Removed ${item.skill_name} from “${activePlan.title}”.`)
     } catch (err) {
-      setError((err as Error).message)
+      setError(`Could not remove ${item.skill_name}: ${(err as Error).message}`)
     }
   }
 
-  const ownedNames = new Set(profile.data?.map((skill) => skill.skill_name) ?? [])
+  const ownedNames = useMemo(
+    () => new Set(profile.data?.map((skill) => skill.skill_name) ?? []),
+    [profile.data],
+  )
+  const inPlanNames = useMemo(
+    () => new Set(itemsWithStatus.map((item) => item.skill_name)),
+    [itemsWithStatus],
+  )
+  const recommendedCount =
+    (priorities.data?.high.length ?? 0) +
+    (priorities.data?.medium.length ?? 0) +
+    (priorities.data?.low.length ?? 0)
 
   return (
-    <div className="animate-in">
-      <PageHeader
-        title="My Learning Roadmap"
-        description="A simple step-by-step plan for your target role. Start at step 1 and mark steps as you learn."
-      />
-
+    <div className="animate-in space-y-6">
       <ErrorNote error={error} />
+      {notice && (
+        <div
+          role="status"
+          className="rounded-lg border border-status-pos-border bg-status-pos-soft px-3.5 py-2.5 text-[13px] text-status-pos-ink"
+        >
+          {notice}
+        </div>
+      )}
 
       {targets.data && targets.data.length === 0 ? (
-        <Card>
+        <div className="sheet">
           <EmptyState
-            title="Choose a career goal first"
-            description="Open Career Analysis, pick a target role and run the analysis. Your roadmap follows from there."
+            title="Choose a target role first"
+            description="Open Career analysis, select a target role, and run the gap check. Your ordered roadmap starts from those results."
+            action={
+              <Link to="/career" className="ts-button">
+                Open career analysis
+              </Link>
+            }
           />
-        </Card>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-          {/* recommended skills */}
-          <div className="xl:col-span-2">
-            <Card>
-              <CardHeader title="Skills to learn next" subtitle="In the best order for you" />
-              <div className="border-b border-navy-100 px-4 py-3">
-                <label className="block">
-                  <span className="label">Your target role</span>
-                  <select
-                    className="input"
-                    value={targetId ?? ''}
-                    onChange={(event) => setTargetId(Number(event.target.value))}
+        <>
+          <section className="ts-handover" aria-label="Learning roadmap handover">
+            <div className="title">
+              <h1 className="ts-title text-[26px] leading-[1.15] text-ink sm:text-[28px]">
+                {activePlan ? activePlan.title : 'Learning roadmap'}
+              </h1>
+              <p className="mt-1 text-sm text-ink-muted">
+                {activePlan?.role_name
+                  ? `Target role: ${activePlan.role_name}. Move each skill across stages as you study.`
+                  : 'Create a roadmap from your ranked skill gaps and move items forward as you learn.'}
+              </p>
+            </div>
+
+            <div className="tools">
+              {plans.data && plans.data.length > 0 && (
+                <select
+                  className="input h-9 w-auto max-w-[210px] text-[13px]"
+                  value={activePlanId ?? ''}
+                  onChange={(event) => {
+                    setOptimistic({})
+                    setActivePlanId(Number(event.target.value))
+                  }}
+                  aria-label="Choose active learning plan"
+                >
+                  {plans.data.map((plan) => (
+                    <option key={plan.id} value={plan.id}>
+                      {plan.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                className="btn-secondary btn-sm h-9 px-3 text-[13px]"
+                onClick={() => setShowRecommendations((open) => !open)}
+              >
+                <ListPlus size={14} /> Add gaps ({recommendedCount})
+              </button>
+              <button
+                type="button"
+                className="ts-button ts-button-sm h-9 px-3 text-[13px]"
+                onClick={() => setShowCreate((open) => !open)}
+              >
+                {showCreate ? 'Close' : 'New roadmap'}
+              </button>
+            </div>
+
+            {/* Named work grid-area holds inline drawer, mobile tabs, loader, and 3-stage handover */}
+            <div className="work !block space-y-4">
+            {/* Inline creation drawer */}
+            {showCreate && (
+              <div className="sheet space-y-3 border-accent/40 bg-surface p-4 sm:p-5">
+                <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                  <label className="block">
+                    <span className="label">Target role</span>
+                    <select
+                      className="input"
+                      value={targetId ?? ''}
+                      onChange={(event) => setTargetId(Number(event.target.value))}
+                    >
+                      {targets.data?.map((target) => (
+                        <option key={target.id} value={target.id}>
+                          {target.role_name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="label">Plan title (optional)</span>
+                    <input
+                      className="input"
+                      placeholder="e.g. Q1 Full Stack roadmap"
+                      value={planTitle}
+                      onChange={(event) => setPlanTitle(event.target.value)}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="label">Target date</span>
+                    <input
+                      type="date"
+                      className="input"
+                      value={planDate}
+                      onChange={(event) => setPlanDate(event.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    className="ts-button"
+                    onClick={generateRoadmap}
+                    disabled={busy || !targetId}
                   >
-                    {targets.data?.map((target) => (
-                      <option key={target.id} value={target.id}>
-                        {target.role_name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {priorities.data && (
-                  <p className="mt-2 text-xs text-navy-500">
-                    You match <strong className="text-white">{priorities.data.coverage_score.toFixed(0)}%</strong>{' '}
-                    of this role today.
+                    {busy ? 'Building…' : 'Build roadmap from gaps'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={createPlan}
+                    disabled={busy || !targetId}
+                  >
+                    Create empty plan
+                  </button>
+                  <p className="text-xs text-ink-muted">
+                    Building adds ranked skills with study estimates and practice projects.
                   </p>
-                )}
+                </div>
+              </div>
+            )}
+
+            {/* Mobile stage switcher with counts */}
+            {!generatingRoadmap && activePlan && (
+            <div className="flex flex-wrap gap-1.5 lg:hidden" role="tablist" aria-label="Roadmap stages">
+              {COLUMNS.map((col) => (
+                <button
+                  key={col.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeStage === col.key}
+                  onClick={() => setActiveStage(col.key)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium tabular-nums transition-colors ${
+                    activeStage === col.key
+                      ? 'bg-ink text-white'
+                      : 'border border-line bg-surface text-ink-secondary'
+                  }`}
+                >
+                  {col.label} ({grouped[col.key].length})
+                </button>
+              ))}
+            </div>
+            )}
+
+            {/* 3-stage handover columns */}
+            {generatingRoadmap ? (
+              <div className="sheet">
+                <AiLoader
+                  label="Generating"
+                  size="lg"
+                  description={`Building your ordered learning roadmap for ${
+                    targets.data?.find((t) => t.id === targetId)?.role_name ?? 'your target role'
+                  } with study estimates and practice projects…`}
+                  stages={['Ordering prerequisites', 'Estimating study hours', 'Attaching projects']}
+                />
+              </div>
+            ) : !activePlan ? (
+              <div className="sheet">
+                <EmptyState
+                  title="No roadmap created yet"
+                  description="Choose “New roadmap” above and build one directly from your ranked skill gaps, or create an empty plan and pick individual skills."
+                  action={
+                    <button type="button" className="ts-button" onClick={() => setShowCreate(true)}>
+                      Build roadmap
+                    </button>
+                  }
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
+                {COLUMNS.map((col) => {
+                  const list = grouped[col.key]
+                  const isCurrent = activeStage === col.key
+                  const Icon =
+                    col.key === 'completed' ? CheckCircle2 : col.key === 'in_progress' ? PlayCircle : Circle
+
+                  return (
+                    <section
+                      key={col.key}
+                      data-current={isCurrent ? 'true' : undefined}
+                      className={`sheet flex min-w-0 flex-col p-4 transition-all duration-200 ${
+                        isCurrent
+                          ? 'border-accent bg-surface lg:flex-[1.55]'
+                          : 'hidden bg-surface/75 lg:flex lg:flex-1'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setActiveStage(col.key)}
+                        className="flex w-full items-center justify-between gap-2 border-b border-line-subtle pb-3 text-left"
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink">
+                          <Icon
+                            size={15}
+                            className={
+                              col.key === 'completed'
+                                ? 'text-status-pos'
+                                : col.key === 'in_progress'
+                                  ? 'text-accent'
+                                  : 'text-ink-faint'
+                            }
+                          />
+                          {col.label}
+                        </span>
+                        <span className="text-xs font-semibold text-ink-muted tabular-nums">{list.length}</span>
+                      </button>
+
+                      {list.length === 0 ? (
+                        <p className="py-8 text-center text-[13px] leading-relaxed text-ink-muted">
+                          {col.emptyText}
+                        </p>
+                      ) : (
+                        <ol className="mt-2 divide-y divide-line-subtle">
+                          {list.map((item) => (
+                            <li key={item.id} className="py-3.5 first:pt-2 last:pb-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p
+                                    className={`text-[14px] font-semibold leading-snug ${
+                                      col.key === 'completed' ? 'text-ink-muted line-through' : 'text-ink'
+                                    }`}
+                                  >
+                                    {item.skill_name}
+                                  </p>
+                                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                    <Badge tone={PRIORITY_TONE[item.priority]}>{item.priority}</Badge>
+                                    {item.stage && (
+                                      <Badge tone="slate">{STAGE_LABEL[item.stage] ?? item.stage}</Badge>
+                                    )}
+                                    {item.estimated_hours ? (
+                                      <span className="text-xs text-ink-muted tabular-nums">
+                                        {item.estimated_hours}h
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => removeItem(item)}
+                                  className="rounded-md p-1 text-ink-faint transition hover:bg-status-neg-soft hover:text-status-neg-ink"
+                                  aria-label={`Remove ${item.skill_name}`}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+
+                              {(isCurrent || col.key !== 'completed') && (
+                                <div className="mt-2 space-y-1 text-xs leading-relaxed text-ink-muted">
+                                  {item.prerequisites && item.prerequisites.length > 0 && (
+                                    <p>First: {item.prerequisites.join(', ')}</p>
+                                  )}
+                                  {item.project && isCurrent && <p>Project: {item.project}</p>}
+                                  {item.resources && item.resources.length > 0 && isCurrent && (
+                                    <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
+                                      {item.resources.map((resource) => (
+                                        <a
+                                          key={resource.url}
+                                          href={resource.url}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="font-medium text-accent underline underline-offset-2"
+                                        >
+                                          {resource.title}
+                                        </a>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
+                              {/* Local handover actions with explicit destinations */}
+                              <div className="mt-3 flex flex-wrap items-center gap-2">
+                                {col.key === 'todo' && (
+                                  <button
+                                    type="button"
+                                    className="btn-ghost btn-sm"
+                                    onClick={() => moveItem(item, 'in_progress')}
+                                  >
+                                    Start studying
+                                  </button>
+                                )}
+                                {col.key === 'in_progress' && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="ts-button ts-button-sm"
+                                      onClick={() => moveItem(item, 'completed')}
+                                    >
+                                      Mark done
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-quiet btn-sm"
+                                      onClick={() => moveItem(item, 'todo')}
+                                    >
+                                      Move to To do
+                                    </button>
+                                  </>
+                                )}
+                                {col.key === 'completed' && (
+                                  <button
+                                    type="button"
+                                    className="btn-quiet btn-sm"
+                                    onClick={() => moveItem(item, 'in_progress')}
+                                  >
+                                    Reopen
+                                  </button>
+                                )}
+                              </div>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </section>
+                  )
+                })}
+              </div>
+            )}
+            </div>
+
+            <div className="scope w-full items-center text-xs text-ink-muted">
+              {activePlan && (
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-semibold text-ink tabular-nums">
+                      {completedCount} of {totalCount} done ({liveProgress.toFixed(0)}%)
+                    </span>
+                    <div className="w-32">
+                      <ProgressBar value={liveProgress} tone="emerald" />
+                    </div>
+                  </div>
+                  {activePlan.target_date && (
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <CalendarDays size={13} /> Target {activePlan.target_date}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="actions">
+              <Link to="/plans" className="btn-ghost btn-sm">
+                Manage saved plans
+              </Link>
+            </div>
+          </section>
+
+          {/* Toggleable gap recommendations panel */}
+          {showRecommendations && (
+            <section className="sheet overflow-hidden" aria-label="Recommended skills to add">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+                <div>
+                  <h2 className="text-[14.5px] font-semibold text-ink">Recommended skills from gap analysis</h2>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {priorities.data
+                      ? `Match score ${priorities.data.coverage_score.toFixed(0)}% for ${priorities.data.role_name}.`
+                      : 'Select a target role to see ranked recommendations.'}
+                  </p>
+                </div>
+                <select
+                  className="input h-8 w-auto text-xs"
+                  value={targetId ?? ''}
+                  onChange={(event) => setTargetId(Number(event.target.value))}
+                  aria-label="Target role for recommendations"
+                >
+                  {targets.data?.map((target) => (
+                    <option key={target.id} value={target.id}>
+                      {target.role_name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {priorities.loading && !priorities.data ? (
                 <Spinner label="Ranking skills" />
               ) : (
-                <div className="max-h-[560px] divide-y divide-white/10 overflow-y-auto">
-                  {(['high', 'medium', 'low'] as const).map((level) => (
-                    <div key={level}>
-                      <div className="sticky top-0 flex items-center justify-between bg-[#111D32]/95 px-4 py-1.5 backdrop-blur">
-                        <Badge tone={PRIORITY_TONE[level]}>
-                          {level === 'high' ? 'Learn first' : level === 'medium' ? 'Learn next' : 'Nice to have'}
-                        </Badge>
-                        <span className="text-[11px] text-navy-400">
-                          {priorities.data?.[level].length ?? 0} skills
-                        </span>
-                      </div>
-                      {(priorities.data?.[level] ?? []).map((item) => (
-                        <div key={item.skill_id} className="flex items-start gap-3 px-4 py-3">
-                          <div className="min-w-0 flex-1">
-                            <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-white">
-                              {item.skill_name}
-                              {item.gap_level === 'insufficient' && <Badge tone="amber">improve</Badge>}
-                              {ownedNames.has(item.skill_name) && <Badge tone="teal">you have it</Badge>}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-navy-400">
-                              Asked for in {item.requirement_frequency.toFixed(1)}% of jobs · in demand by{' '}
-                              {item.demand_percentage.toFixed(1)}%
-                            </p>
-                            <p className="mt-1 text-[11px] leading-relaxed text-navy-200">{item.explanation}</p>
-                          </div>
-                          <button className="btn-ghost btn-sm shrink-0" onClick={() => addSkill(item)}>
-                            <ListPlus size={13} /> Add
-                          </button>
+                <div className="divide-y divide-line-subtle">
+                  {(['high', 'medium', 'low'] as const).map((level) => {
+                    const list = priorities.data?.[level] ?? []
+                    if (list.length === 0) return null
+                    return (
+                      <div key={level}>
+                        <div className="flex items-center justify-between bg-canvas px-5 py-2 text-xs font-medium text-ink-muted">
+                          <span>
+                            {level === 'high' ? 'High priority' : level === 'medium' ? 'Medium priority' : 'Optional'}
+                          </span>
+                          <span className="tabular-nums">{list.length} skills</span>
                         </div>
-                      ))}
-                      {(priorities.data?.[level] ?? []).length === 0 && (
-                        <p className="px-4 pb-3 text-[11px] text-navy-400">No skills in this group.</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div className="border-t border-navy-100 px-4 py-2.5">
-                <Note>{priorities.data?.methodology ?? 'Select a career goal to see the method.'}</Note>
-              </div>
-            </Card>
-          </div>
-
-          {/* roadmap */}
-          <div className="space-y-4 xl:col-span-3">
-            <Card>
-              <CardHeader
-                title={activePlan ? activePlan.title : 'Your roadmap'}
-                subtitle={activePlan?.role_name ?? 'Create a plan to start'}
-                action={
-                  <div className="flex items-center gap-1.5">
-                    {plans.data && plans.data.length > 0 && (
-                      <select
-                        className="input h-8 w-auto max-w-[160px] text-xs"
-                        value={activePlanId ?? ''}
-                        onChange={(event) => setActivePlanId(Number(event.target.value))}
-                        aria-label="Choose a plan"
-                      >
-                        {plans.data.map((plan) => (
-                          <option key={plan.id} value={plan.id}>
-                            {plan.title}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    <button className="btn-ghost btn-sm" onClick={() => setShowCreate((open) => !open)}>
-                      New plan
-                    </button>
-                  </div>
-                }
-              />
-
-              {showCreate && (
-                <div className="space-y-2.5 border-b border-navy-100 bg-[#111D32]/5 px-4 py-3">
-                  <input
-                    className="input"
-                    placeholder="Plan name (optional)"
-                    value={planTitle}
-                    onChange={(event) => setPlanTitle(event.target.value)}
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="flex items-center gap-2 text-xs text-navy-500">
-                      Target date
-                      <input
-                        type="date"
-                        className="input h-9 w-auto text-xs"
-                        value={planDate}
-                        onChange={(event) => setPlanDate(event.target.value)}
-                      />
-                    </label>
-                    <button className="btn-accent" onClick={generateRoadmap} disabled={busy || !targetId}>
-                      {busy ? 'Building…' : 'Build roadmap from my gaps'}
-                    </button>
-                    <button className="btn-ghost" onClick={createPlan} disabled={busy || !targetId}>
-                      Create empty plan
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-navy-400">
-                    “Build roadmap” adds the recommended skills, in order, with time estimates and a project idea.
-                  </p>
-                </div>
-              )}
-
-              {!activePlan ? (
-                <EmptyState
-                  title="No roadmap yet"
-                  description="Click “New plan”, then “Build roadmap from my gaps”. You can also add single skills from the list."
-                />
-              ) : (
-                <>
-                  <div className="px-4 py-3">
-                    <div className="flex items-center justify-between text-xs text-navy-500">
-                      <span>
-                        {activePlan.items.filter((item) => item.status === 'completed').length} of{' '}
-                        {activePlan.items.length} steps done
-                      </span>
-                      <span className="font-semibold text-white">{activePlan.progress_pct.toFixed(0)}%</span>
-                    </div>
-                    <div className="mt-1.5">
-                      <ProgressBar value={activePlan.progress_pct} tone="emerald" />
-                    </div>
-                    {activePlan.target_date && (
-                      <p className="mt-2 inline-flex items-center gap-1 text-[11px] text-navy-400">
-                        <CalendarDays size={12} /> Target date {activePlan.target_date}
-                      </p>
-                    )}
-                  </div>
-
-                  {orderedItems.length === 0 ? (
-                    <EmptyState
-                      title="This plan is empty"
-                      description="Add skills from the list on the left, or build the roadmap from your gaps."
-                    />
-                  ) : (
-                    <ol className="divide-y divide-white/10 border-t border-navy-100">
-                      {orderedItems.map((item, index) => (
-                        <li key={item.id} className="flex gap-3 px-4 py-3">
-                          <div className="flex flex-col items-center">
-                            <button
-                              onClick={() =>
-                                updateItem(item, {
-                                  status:
-                                    item.status === 'completed'
-                                      ? 'todo'
-                                      : item.status === 'todo'
-                                        ? 'in_progress'
-                                        : 'completed',
-                                })
-                              }
-                              title="Change status: to do → in progress → done"
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
-                                item.status === 'completed'
-                                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                                  : item.status === 'in_progress'
-                                    ? 'border-sky-200 bg-brand-500/15 text-brand-400'
-                                    : 'border-white/15 bg-[#111D32] text-navy-500'
-                              }`}
-                            >
-                              {item.status === 'completed' ? (
-                                <CheckCircle2 size={16} />
-                              ) : item.status === 'in_progress' ? (
-                                <PlayCircle size={16} />
-                              ) : (
-                                index + 1
-                              )}
-                            </button>
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <p
-                                className={`text-sm font-medium ${
-                                  item.status === 'completed' ? 'text-navy-400 line-through' : 'text-white'
-                                }`}
-                              >
-                                {item.skill_name}
-                              </p>
-                              {item.stage && (
-                                <Badge tone="blue">{STAGE_LABEL[item.stage] ?? item.stage}</Badge>
-                              )}
-                              <Badge tone={PRIORITY_TONE[item.priority]}>{item.priority}</Badge>
-                              {item.status === 'in_progress' && <Badge tone="blue">in progress</Badge>}
-                            </div>
-
-                            <div className="mt-1 space-y-1 text-[11px] leading-relaxed text-navy-500">
-                              {item.estimated_hours ? (
-                                <p>About {item.estimated_hours} hours of study.</p>
-                              ) : null}
-                              {item.prerequisites && item.prerequisites.length > 0 && (
-                                <p>Learn first: {item.prerequisites.join(', ')}.</p>
-                              )}
-                              {item.project && <p>Practice project: {item.project}</p>}
-                              {item.milestones && item.milestones.length > 0 && (
-                                <ul className="list-disc pl-4">
-                                  {item.milestones.map((milestone) => (
-                                    <li key={milestone}>{milestone}</li>
-                                  ))}
-                                </ul>
-                              )}
-                              {item.resources && item.resources.length > 0 && (
-                                <div className="flex flex-wrap gap-x-2 gap-y-1">
-                                  {item.resources.map((resource) => (
-                                    <a
-                                      key={resource.url}
-                                      href={resource.url}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="text-teal-300 underline"
-                                    >
-                                      {resource.title}
-                                    </a>
-                                  ))}
+                        <ul className="divide-y divide-line-subtle">
+                          {list.map((item) => {
+                            const alreadyAdded = inPlanNames.has(item.skill_name)
+                            return (
+                              <li key={item.skill_id} className="flex items-start justify-between gap-4 px-5 py-3">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-[14px] font-semibold text-ink">{item.skill_name}</span>
+                                    {item.gap_level === 'insufficient' && <Badge tone="amber">Strengthen</Badge>}
+                                    {ownedNames.has(item.skill_name) && <Badge tone="teal">In profile</Badge>}
+                                  </div>
+                                  <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+                                    Asked for in {item.requirement_frequency.toFixed(1)}% of listings · {item.explanation}
+                                  </p>
                                 </div>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex shrink-0 flex-col items-end gap-1">
-                            <button
-                              onClick={() =>
-                                updateItem(item, { status: item.status === 'completed' ? 'todo' : 'completed' })
-                              }
-                              className="text-[11px] font-semibold text-teal-300 hover:underline"
-                            >
-                              {item.status === 'completed' ? 'Mark not done' : 'Mark done'}
-                            </button>
-                            <button
-                              onClick={() => removeItem(item)}
-                              className="rounded-md p-1 text-navy-300 hover:bg-rose-500/10 hover:text-rose-400"
-                              aria-label={`Remove ${item.skill_name}`}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </>
+                                <button
+                                  type="button"
+                                  disabled={alreadyAdded}
+                                  onClick={() => addSkill(item)}
+                                  className="btn-ghost btn-sm shrink-0"
+                                >
+                                  {alreadyAdded ? 'In roadmap' : 'Add to To do'}
+                                </button>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </div>
+                    )
+                  })}
+                </div>
               )}
-            </Card>
-          </div>
-        </div>
+
+              <div className="border-t border-line-subtle bg-canvas/60 px-5 py-3">
+                <Note>{priorities.data?.methodology ?? 'Select a career goal to inspect the ranking method.'}</Note>
+              </div>
+            </section>
+          )}
+        </>
       )}
     </div>
   )

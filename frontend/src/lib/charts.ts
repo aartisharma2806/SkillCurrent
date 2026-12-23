@@ -1,28 +1,31 @@
-export const CHART_COLORS = ['#3B82F6', '#16C7D5', '#60A5FA', '#818CF8', '#FBBF24', '#FB7185', '#94A3B8', '#34D399']
+// Restrained analytical palette: mineral teal focal series + calm slate ramps.
+export const CHART_COLORS = ['#0B6B6B', '#3E4C5E', '#6B7787', '#949EAA', '#B86D0B', '#B33242', '#1F7A4C', '#C4CBD4']
+
+export const SERIES_COLORS = ['#0B6B6B', '#3E4C5E', '#6E7A89', '#9AA3AE', '#C4CBD4']
 
 export const axisProps = {
-  tick: { fill: '#94A3B8', fontSize: 11 },
-  axisLine: { stroke: '#22354D' },
+  tick: { fill: '#636C79', fontSize: 11 },
+  axisLine: { stroke: '#DFE3E8' },
   tickLine: false,
 } as const
 
 export const gridProps = {
-  stroke: '#1E2F47',
-  strokeDasharray: '3 3',
+  stroke: '#ECEFF2',
+  strokeDasharray: '2 3',
 } as const
 
 export function tooltipProps() {
   return {
     contentStyle: {
-      backgroundColor: '#111D32',
-      border: '1px solid #243650',
-      borderRadius: 12,
-      color: '#F8FAFC',
+      backgroundColor: '#FFFFFF',
+      border: '1px solid #DFE3E8',
+      borderRadius: 8,
+      color: '#14171D',
       fontSize: 12,
-      boxShadow: '0 14px 40px -18px rgb(0 0 0 / 0.7)',
+      boxShadow: '0 10px 28px -12px rgb(20 23 29 / 0.16)',
     },
-    itemStyle: { color: '#E2E8F0' },
-    labelStyle: { color: '#F8FAFC', fontWeight: 600 },
+    itemStyle: { color: '#47505C' },
+    labelStyle: { color: '#14171D', fontWeight: 600 },
   }
 }
 

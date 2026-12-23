@@ -6,13 +6,13 @@ import type { CareerTarget, GapAnalysis, GapItem, Plan, RoleOverview, UserSkill 
 import { useAsync } from '../lib/useAsync'
 import { SkillsEditor } from '../components/SkillsEditor'
 import { CAREER_TABS, SectionTabs } from '../components/SectionTabs'
+import { AiLoader } from '../components/AiLoader'
 import {
   Badge,
   Card,
   CardHeader,
   EmptyState,
   ErrorNote,
-  Note,
   PageHeader,
   ProgressBar,
   Spinner,
@@ -24,16 +24,10 @@ const PRIORITY_TONE: Record<string, 'red' | 'amber' | 'slate'> = {
   low: 'slate',
 }
 
-const TIER_TONE: Record<string, 'teal' | 'slate' | 'amber'> = {
-  essential: 'teal',
-  frequently_requested: 'amber',
-  optional: 'slate',
-}
-
 const TIER_LABEL: Record<string, string> = {
-  essential: 'essential',
-  frequently_requested: 'frequent',
-  optional: 'optional',
+  essential: 'Essential',
+  frequently_requested: 'Frequent',
+  optional: 'Optional',
 }
 
 export default function CareerAnalysis() {
@@ -127,10 +121,10 @@ export default function CareerAnalysis() {
     <div className="animate-in">
       <SectionTabs tabs={CAREER_TABS} />
       <PageHeader
-        title="Career Analysis"
-        description="Compare your skills with your target role. See what you have, what needs work, and what is missing."
+        title="Career analysis"
+        description="Compare your current skills against a target role to see what you cover, what to strengthen, and what is missing."
         actions={
-          <button className="btn-accent" onClick={analyse} disabled={working || !roleName}>
+          <button type="button" className="ts-button" onClick={analyse} disabled={working || !roleName}>
             <RefreshCw size={15} className={working ? 'animate-spin' : ''} />
             {working ? 'Analysing…' : 'Analyse gap'}
           </button>
@@ -139,11 +133,12 @@ export default function CareerAnalysis() {
 
       <ErrorNote error={error} />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.95fr_1.55fr]">
+        {/* Left: Target role + editable skills */}
+        <div className="space-y-5">
           <Card>
-            <CardHeader title="Target role" subtitle="Roles that have listings in the dataset" />
-            <div className="px-4 py-3">
+            <CardHeader title="Target role" subtitle="Roles present in the stored job listings" />
+            <div className="p-4 sm:p-5">
               <select
                 className="input"
                 value={roleName}
@@ -151,6 +146,7 @@ export default function CareerAnalysis() {
                   setRoleName(event.target.value)
                   setAnalysis(null)
                 }}
+                aria-label="Target role"
               >
                 {roleOptions.map((role) => (
                   <option key={role.role_name} value={role.role_name}>
@@ -158,39 +154,31 @@ export default function CareerAnalysis() {
                   </option>
                 ))}
               </select>
+
               {currentRole && (
-                <div className="mt-3 space-y-1.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-navy-400">
-                    Top requirements in this role
-                  </p>
+                <div className="mt-4 space-y-2.5">
+                  <p className="text-xs font-medium text-ink-muted">Most frequent requirements</p>
                   {currentRole.top_skills.slice(0, 6).map((skill) => (
-                    <div key={skill.skill_id} className="flex items-center gap-2">
-                      <span className="w-32 truncate text-xs text-navy-200">{skill.skill_name}</span>
-                      <div className="flex-1">
-                        <ProgressBar value={skill.frequency} height="h-1.5" />
-                      </div>
-                      <span className="w-10 text-right text-[11px] text-navy-500">
+                    <div key={skill.skill_id} className="grid grid-cols-[120px_minmax(0,1fr)_38px] items-center gap-2.5">
+                      <span className="truncate text-[13px] text-ink">{skill.skill_name}</span>
+                      <ProgressBar value={skill.frequency} height="h-1.5" />
+                      <span className="text-right text-xs text-ink-muted tabular-nums">
                         {skill.frequency.toFixed(0)}%
                       </span>
                     </div>
                   ))}
-                  <p className="pt-1 text-[11px] text-navy-400">
-                    Sample: {currentRole.listing_count} listings with this role.
+                  <p className="border-t border-line-subtle pt-2.5 text-xs text-ink-muted tabular-nums">
+                    Sample: {currentRole.listing_count} listings
+                    {currentRole.sources?.length ? ` · ${currentRole.sources.join(', ')}` : ''}
                   </p>
-                  {currentRole.sources && currentRole.sources.length > 0 && (
-                    <p className="text-[11px] text-navy-400">
-                      Sources: {currentRole.sources.join(', ')}
-                      {currentRole.last_updated ? ` · updated ${new Date(currentRole.last_updated).toLocaleDateString()}` : ''}
-                    </p>
-                  )}
                 </div>
               )}
             </div>
           </Card>
 
           <Card>
-            <CardHeader title="Your skills" subtitle="Self-assessed proficiency drives the weighting" />
-            <div className="px-4 py-3">
+            <CardHeader title="Your skills" subtitle="Self-assessed proficiency weights the match score" />
+            <div className="p-4 sm:p-5">
               {profile.loading && skills.length === 0 ? (
                 <Spinner label="Loading your skills" />
               ) : (
@@ -200,154 +188,141 @@ export default function CareerAnalysis() {
           </Card>
         </div>
 
-        <div className="space-y-4 xl:col-span-2">
-          {!analysis ? (
+        {/* Right: Results */}
+        <div className="space-y-5">
+          {working ? (
+            <Card>
+              <AiLoader
+                label="Analysing"
+                size="lg"
+                description={`Comparing your ${skills.length} ${skills.length === 1 ? 'skill' : 'skills'} against stored ${roleName} job listings and computing priority gaps…`}
+                stages={['Matching requirements', 'Weighting proficiency', 'Ranking skill gaps']}
+              />
+            </Card>
+          ) : !analysis ? (
             <Card>
               <EmptyState
-                title="No analysis yet"
-                description="Pick a target role, add the skills you already have, then run the analysis. Results are stored in the database."
+                title="Ready to analyse"
+                description="Choose a target role and confirm your saved skills on the left, then select Analyse gap to compute your ranked coverage."
+                action={
+                  <button type="button" className="ts-button" onClick={analyse} disabled={working || !roleName}>
+                    Analyse gap
+                  </button>
+                }
               />
             </Card>
           ) : (
             <>
-              {/* simple gap picture */}
-              <Card className="p-4">
-                <p className="text-sm font-semibold text-white">Your skill gap at a glance</p>
-                <p className="mt-0.5 text-xs text-navy-400">
-                  How your current skills match the {analysis.role_sample_size} {analysis.role_name} listings.
-                </p>
+              <Card className="p-5">
+                <div className="grid gap-5 sm:grid-cols-3 sm:items-end">
+                  <div>
+                    <p className="text-xs font-medium text-ink-muted">Weighted match</p>
+                    <p className="mt-1 text-[34px] font-semibold leading-none tracking-[-0.025em] text-ink tabular-nums">
+                      {analysis.coverage_score.toFixed(1)}%
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium text-ink-muted">Requirements checked</p>
+                    <p className="mt-1 text-[24px] font-semibold leading-none text-ink tabular-nums">
+                      {analysis.coverage_breakdown.requirements_considered}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-muted tabular-nums">
+                      In ≥{analysis.coverage_breakdown.min_requirement_frequency}% of {analysis.role_sample_size} listings
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium text-ink-muted">Weighted strength</p>
+                    <p className="mt-1 text-[24px] font-semibold leading-none text-ink tabular-nums">
+                      {(analysis.coverage_breakdown.weighted_strength * 100).toFixed(1)}%
+                    </p>
+                    <p className="mt-1 text-xs text-ink-muted">Beginner 0.35 → Expert 1.00</p>
+                  </div>
+                </div>
+
                 {(() => {
                   const total = Math.max(1, analysis.coverage_breakdown.requirements_considered)
                   const covered = (analysis.coverage_breakdown.possessed / total) * 100
                   const partial = (analysis.coverage_breakdown.insufficient / total) * 100
                   const missing = Math.max(0, 100 - covered - partial)
                   return (
-                    <>
-                      <div className="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-navy-100">
-                        <div className="h-full bg-emerald-500/100" style={{ width: `${covered}%` }} />
-                        <div className="h-full bg-amber-400" style={{ width: `${partial}%` }} />
-                        <div className="h-full bg-rose-400" style={{ width: `${missing}%` }} />
+                    <div className="mt-5">
+                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-subtle">
+                        <div className="h-full bg-status-pos" style={{ width: `${covered}%` }} />
+                        <div className="h-full bg-status-warn" style={{ width: `${partial}%` }} />
+                        <div className="h-full bg-status-neg" style={{ width: `${missing}%` }} />
                       </div>
-                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-navy-500">
+                      <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-muted tabular-nums">
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-emerald-500/100" />
-                          You have it ({analysis.coverage_breakdown.possessed})
+                          <span className="h-2 w-2 rounded-full bg-status-pos" />
+                          Covered ({analysis.coverage_breakdown.possessed})
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-amber-400" />
-                          Needs work ({analysis.coverage_breakdown.insufficient})
+                          <span className="h-2 w-2 rounded-full bg-status-warn" />
+                          Partial ({analysis.coverage_breakdown.insufficient})
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-rose-400" />
+                          <span className="h-2 w-2 rounded-full bg-status-neg" />
                           Missing ({analysis.coverage_breakdown.missing})
                         </span>
                       </div>
-                    </>
+                    </div>
                   )
                 })()}
               </Card>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Card className="p-4">
-                  <p className="text-xs font-medium uppercase tracking-wide text-navy-400">How much you match</p>
-                  <p className="mt-1 text-3xl font-semibold text-white">
-                    {analysis.coverage_score.toFixed(1)}
-                    <span className="text-base font-medium text-navy-400">%</span>
-                  </p>
-                  <div className="mt-2">
-                    <ProgressBar value={analysis.coverage_score} tone="teal" />
-                  </div>
-                  <p className="mt-2 text-[11px] text-navy-400">
-                    {analysis.coverage_breakdown.possessed} covered · {analysis.coverage_breakdown.insufficient} partial ·{' '}
-                    {analysis.coverage_breakdown.missing} missing
-                  </p>
-                </Card>
-                <Card className="p-4">
-                  <p className="text-xs font-medium uppercase tracking-wide text-navy-400">Requirements considered</p>
-                  <p className="mt-1 text-3xl font-semibold text-white">
-                    {analysis.coverage_breakdown.requirements_considered}
-                  </p>
-                  <p className="mt-1 text-[11px] text-navy-400">
-                    Skills required by at least {analysis.coverage_breakdown.min_requirement_frequency}% of{' '}
-                    {analysis.role_sample_size} {analysis.role_name} listings
-                  </p>
-                  {analysis.data_profile?.source_names?.length ? (
-                    <p className="mt-1 text-[11px] text-navy-400">
-                      Sources: {analysis.data_profile.source_names.join(', ')}
-                      {analysis.data_profile.last_updated ? ` · updated ${new Date(analysis.data_profile.last_updated).toLocaleDateString()}` : ''}
-                      {analysis.data_profile.posted_range?.from ? ` · posted ${analysis.data_profile.posted_range.from} to ${analysis.data_profile.posted_range.to}` : ''}
-                    </p>
-                  ) : null}
-                </Card>
-                <Card className="p-4">
-                  <p className="text-xs font-medium uppercase tracking-wide text-navy-400">Weighted strength</p>
-                  <p className="mt-1 text-3xl font-semibold text-white">
-                    {(analysis.coverage_breakdown.weighted_strength * 100).toFixed(1)}
-                    <span className="text-base font-medium text-navy-400">%</span>
-                  </p>
-                  <p className="mt-1 text-[11px] text-navy-400">
-                    Proficiency weighted: beginner 0.35 → expert 1.00
-                  </p>
-                </Card>
-              </div>
-
-              <Card>
+              <Card className="overflow-hidden">
                 <CardHeader
-                  title="Skill gap by priority"
-                  subtitle="Ranked by requirement frequency, market demand, relatedness to your skills and difficulty"
+                  title="Skill gaps by priority"
+                  subtitle="Ordered by requirement frequency, demand share, relatedness, and difficulty"
                   action={
                     <input
-                      className="input h-8 w-48 text-xs"
-                      placeholder="Plan name (optional)"
+                      className="input h-8 w-44 text-xs"
+                      placeholder="New plan name (optional)"
                       value={newPlanTitle}
                       onChange={(event) => setNewPlanTitle(event.target.value)}
                     />
                   }
                 />
                 {planNotice && (
-                  <div className="mx-4 mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                  <div className="mx-5 mt-3 rounded-lg border border-status-pos-border bg-status-pos-soft px-3 py-2 text-xs text-status-pos-ink">
                     {planNotice}
                   </div>
                 )}
-                <div className="max-h-[560px] divide-y divide-white/10 overflow-y-auto">
+                <div className="max-h-[560px] divide-y divide-line-subtle overflow-y-auto">
                   {gaps.map((item) => (
-                    <div key={item.skill_id} className="px-4 py-3">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div key={item.skill_id} className="px-5 py-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
-                            {item.skill_name}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-[14.5px] font-semibold text-ink">{item.skill_name}</p>
                             <Badge tone={PRIORITY_TONE[item.priority ?? 'low']}>{item.priority ?? 'low'}</Badge>
-                            <Badge tone={TIER_TONE[item.tier ?? 'optional']}>{TIER_LABEL[item.tier ?? 'optional']}</Badge>
+                            <Badge tone="slate">{TIER_LABEL[item.tier ?? 'optional']}</Badge>
                             <Badge tone={item.gap_level === 'missing' ? 'red' : 'amber'}>
-                              {item.gap_level}
+                              {item.gap_level === 'missing' ? 'Missing' : 'Partial'}
                             </Badge>
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-navy-400">
-                            {item.category} · asked for in {item.requirement_frequency.toFixed(1)}% of jobs (
-                            {item.listing_count}) · in demand by {item.demand_percentage.toFixed(1)}%
+                          </div>
+                          <p className="mt-1 text-xs text-ink-muted tabular-nums">
+                            {item.category} · in {item.requirement_frequency.toFixed(1)}% of {analysis.role_name} listings ({item.listing_count}) · overall demand {item.demand_percentage.toFixed(1)}%
                           </p>
                         </div>
-                        <button className="btn-ghost btn-sm" onClick={() => addToPlan(item)}>
-                          <ListPlus size={13} /> Add to my plan
+                        <button type="button" className="btn-ghost btn-sm shrink-0" onClick={() => addToPlan(item)}>
+                          <ListPlus size={13} /> Add to roadmap
                         </button>
                       </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-navy-200">
-                        <span className="font-semibold text-navy-200">Why it matters: </span>
-                        {item.explanation}
-                      </p>
+                      <p className="mt-2 text-[13px] leading-relaxed text-ink-secondary">{item.explanation}</p>
                       {item.related_to_owned.length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap gap-1">
+                        <div className="mt-2 flex flex-wrap gap-1.5">
                           {item.related_to_owned.map((name) => (
-                            <span key={name} className="chip">near {name}</span>
+                            <span key={name} className="chip">Related to {name}</span>
                           ))}
                         </div>
                       )}
                     </div>
                   ))}
                   {gaps.length === 0 && (
-                    <div className="px-4 py-10 text-center text-sm text-navy-500">
-                      <CheckCircle2 className="mx-auto mb-2 text-emerald-500" size={20} />
-                      No missing requirements in the top list. Add more skills for other roles to compare.
+                    <div className="px-5 py-10 text-center text-sm text-ink-muted">
+                      <CheckCircle2 className="mx-auto mb-2 text-status-pos" size={20} />
+                      No missing requirements in the top list for {analysis.role_name}.
                     </div>
                   )}
                 </div>
@@ -355,26 +330,33 @@ export default function CareerAnalysis() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Card>
-                  <CardHeader title="Skills you already cover" subtitle="Advanced or expert level" />
-                  <div className="flex flex-wrap gap-1.5 px-4 py-3">
+                  <CardHeader title="Covered skills" subtitle="Advanced or expert level in profile" />
+                  <div className="flex flex-wrap gap-1.5 p-4 sm:px-5">
                     {analysis.possessed.length === 0 && (
-                      <p className="text-xs text-navy-400">None of the requirements are fully covered yet.</p>
+                      <p className="text-xs text-ink-muted">No requirements are fully covered yet.</p>
                     )}
                     {analysis.possessed.map((item) => (
-                      <span key={item.skill_id} className="inline-flex items-center gap-1 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-300">
+                      <span
+                        key={item.skill_id}
+                        className="inline-flex items-center gap-1 rounded-md border border-status-pos-border bg-status-pos-soft px-2 py-0.5 text-xs font-medium text-status-pos-ink"
+                      >
                         <CheckCircle2 size={11} /> {item.skill_name}
                       </span>
                     ))}
                   </div>
                 </Card>
+
                 <Card>
-                  <CardHeader title="Partial coverage" subtitle="Owned but below advanced level" />
-                  <div className="flex flex-wrap gap-1.5 px-4 py-3">
+                  <CardHeader title="Partial matches" subtitle="Saved below advanced level" />
+                  <div className="flex flex-wrap gap-1.5 p-4 sm:px-5">
                     {analysis.insufficient.length === 0 && (
-                      <p className="text-xs text-navy-400">No partial matches.</p>
+                      <p className="text-xs text-ink-muted">No partial matches.</p>
                     )}
                     {analysis.insufficient.map((item) => (
-                      <span key={item.skill_id} className="inline-flex items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-300">
+                      <span
+                        key={item.skill_id}
+                        className="inline-flex items-center gap-1 rounded-md border border-status-warn-border bg-status-warn-soft px-2 py-0.5 text-xs font-medium text-status-warn-ink"
+                      >
                         <CircleDashed size={11} /> {item.skill_name} ({item.proficiency})
                       </span>
                     ))}
@@ -382,19 +364,19 @@ export default function CareerAnalysis() {
                 </Card>
               </div>
 
-              <Card>
-                <div className="grid grid-cols-1 gap-3 px-4 py-3 md:grid-cols-2">
+              <Card className="p-5">
+                <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-navy-200">
-                      <Target size={13} className="text-teal-400" /> How the coverage score works
+                    <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <Target size={13} className="text-accent" /> Method
                     </p>
-                    <p className="text-[11px] leading-relaxed text-navy-500">{analysis.methodology}</p>
+                    <p className="text-xs leading-relaxed text-ink-muted">{analysis.methodology}</p>
                   </div>
                   <div>
-                    <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-navy-200">
-                      <TriangleAlert size={13} className="text-amber-500" /> Limits
+                    <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink">
+                      <TriangleAlert size={13} className="text-status-warn" /> Limits
                     </p>
-                    <p className="text-[11px] leading-relaxed text-navy-500">{analysis.limitations}</p>
+                    <p className="text-xs leading-relaxed text-ink-muted">{analysis.limitations}</p>
                   </div>
                 </div>
               </Card>

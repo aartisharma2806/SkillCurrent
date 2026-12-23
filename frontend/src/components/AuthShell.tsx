@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import { Brand } from './Brand'
-import { SkillConstellation } from './Visuals'
+import { TechOrbitDisplay } from './TechOrbitDisplay'
 
+/**
+ * Split dark-mode authentication shell modeled on @arunachalam's
+ * `modern-animated-sign-in` (21st.dev):
+ * - Left: Ripple + TechOrbitDisplay revolving SkillCurrent skills
+ * - Right: AuthTabs (Sign in / Create account) + smooth dark form pane
+ */
 export function AuthShell({
   title,
   subtitle,
@@ -15,61 +21,81 @@ export function AuthShell({
   children: ReactNode
   footer?: ReactNode
 }) {
+  const location = useLocation()
+  const isLogin = location.pathname === '/login'
+
   return (
-    <div className="min-h-screen bg-[#0B1426] lg:grid lg:grid-cols-[1.02fr_0.98fr]">
-      <main className="flex min-h-screen flex-col px-5 py-7 sm:px-10 lg:px-14">
-        <div className="flex items-center justify-between">
-          <Brand size="lg" />
+    <div className="min-h-screen bg-[#07111F] text-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
+      {/* Left: Ripple + Orbiting Skill Ecosystem */}
+      <aside className="relative hidden border-r border-white/[0.08] lg:block">
+        <div className="absolute left-7 top-6 z-20">
+          <Brand size="md" invert />
+        </div>
+        <TechOrbitDisplay />
+      </aside>
+
+      {/* Right: AuthTabs + Form */}
+      <div className="relative flex min-h-screen flex-col bg-[#07111F] px-5 py-6 sm:px-10 lg:px-14">
+        {/* Subtle right-panel radial depth */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(8,126,131,0.16),transparent_65%)]"
+        />
+
+        <header className="relative z-10 flex items-center justify-between gap-4">
+          <div className="lg:hidden">
+            <Brand size="md" invert />
+          </div>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-navy-200 transition hover:border-brand-500/50 hover:text-white"
+            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-[#CBD5E1] transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
           >
-            <ArrowLeft size={12} /> Home
+            <ArrowLeft size={13} aria-hidden="true" /> Home
           </Link>
-        </div>
+        </header>
 
-        <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
-          <p className="eyebrow mb-2">Career intelligence for students</p>
-          <h1 className="text-[28px] font-semibold leading-tight text-white">{title}</h1>
-          <p className="mt-2 text-sm leading-relaxed text-navy-300">{subtitle}</p>
-          <div className="mt-7">{children}</div>
-          {footer}
-        </div>
-      </main>
+        <main className="relative z-10 mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-8 sm:py-10">
+          {/* Interactive AuthTabs switcher */}
+          <nav
+            aria-label="Authentication mode"
+            className="mb-7 grid grid-cols-2 rounded-xl border border-white/[0.08] bg-[#0B1426] p-1"
+          >
+            <Link
+              to="/login"
+              className={`rounded-lg py-2 text-center text-[13px] font-semibold transition-all duration-200 ${
+                isLogin
+                  ? 'bg-[#122238] text-white shadow-[0_1px_0_rgba(255,255,255,0.1)_inset,0_6px_16px_-8px_rgba(0,0,0,0.65)] ring-1 ring-[#16C7D5]/30'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+              aria-current={isLogin ? 'page' : undefined}
+            >
+              Sign in
+            </Link>
+            <Link
+              to="/register"
+              className={`rounded-lg py-2 text-center text-[13px] font-semibold transition-all duration-200 ${
+                !isLogin
+                  ? 'bg-[#122238] text-white shadow-[0_1px_0_rgba(255,255,255,0.1)_inset,0_6px_16px_-8px_rgba(0,0,0,0.65)] ring-1 ring-[#16C7D5]/30'
+                  : 'text-[#94A3B8] hover:text-white'
+              }`}
+              aria-current={!isLogin ? 'page' : undefined}
+            >
+              Create account
+            </Link>
+          </nav>
 
-      <aside className="relative hidden overflow-hidden bg-[#0E1829] lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-12">
-        <div className="absolute inset-0 surface-dots opacity-[0.22]" />
-        <div className="absolute -right-20 top-10 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" />
-        <div className="absolute -bottom-16 -left-10 h-72 w-72 rounded-full bg-teal-500/15 blur-3xl" />
+          <div className="animate-in">
+            <h1 className="ts-title text-[28px] leading-[1.14] tracking-[-0.025em] text-white sm:text-[31px]">
+              {title}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">{subtitle}</p>
 
-        <div className="relative">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-cyanx/30 bg-cyanx/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cyanx">
-            <Sparkles size={11} /> Built for students
-          </span>
-          <h2 className="mt-5 max-w-md text-[30px] font-semibold leading-[1.15] tracking-tight text-white">
-            A clear path from your current skills to your first tech role.
-          </h2>
-          <ul className="mt-8 space-y-4 text-[13px] leading-relaxed text-navy-200">
-            <li className="flex gap-3">
-              <TrendingUp size={16} className="mt-0.5 shrink-0 text-cyanx" />
-              See the skills that real job listings ask for, with the sample size behind every number.
-            </li>
-            <li className="flex gap-3">
-              <Sparkles size={16} className="mt-0.5 shrink-0 text-cyanx" />
-              Compare your profile with a target role and get a learning order, not just a list.
-            </li>
-            <li className="flex gap-3">
-              <ShieldCheck size={16} className="mt-0.5 shrink-0 text-cyanx" />
-              Sample and imported listings are labelled, so you always know what the evidence is.
-            </li>
-          </ul>
-        </div>
+            <div className="mt-7">{children}</div>
 
-        <div className="relative mt-10">
-          <SkillConstellation className="h-[220px]" />
-          <p className="mt-3 text-center text-[10px] text-navy-400">Example skill graph from the SkillCurrent interface</p>
-        </div>
-      </aside>
+            {footer && <div className="mt-6 border-t border-white/[0.08] pt-5">{footer}</div>}
+          </div>
+        </main>
+      </div>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Database, FileSpreadsheet, Play, Plus, RefreshCcw, ShieldCheck, Upload } from 'lucide-react'
+import { Database, Play, Plus, RefreshCcw, ShieldCheck, Upload } from 'lucide-react'
 import { get, post } from '../lib/api'
 import type { SourcesResponse } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
@@ -14,7 +14,7 @@ import {
   ProgressBar,
   Spinner,
   StatCard,
-  } from '../components/ui'
+} from '../components/ui'
 import { SectionTabs, TREND_TABS } from '../components/SectionTabs'
 
 type Run = {
@@ -46,15 +46,22 @@ export default function DataSources() {
   const [newDescription, setNewDescription] = useState('')
 
   const [runsFor, setRunsFor] = useState<number | null>(null)
-  const runs = useAsync<Run[]>(() => (runsFor ? get(`/sources/${runsFor}/runs`) : Promise.resolve([])), [runsFor])
+  const runs = useAsync<Run[]>(
+    () => (runsFor ? get(`/sources/${runsFor}/runs`) : Promise.resolve([])),
+    [runsFor],
+  )
 
   const reprocess = async (id: number) => {
     setBusy(true)
     setError(null)
     setMessage(null)
     try {
-      const result = await post<{ source: string; listings: number; skills_extracted: number }>(`/sources/${id}/reprocess`)
-      setMessage(`Re-extracted skills for ${result.listings} listings of “${result.source}” (${result.skills_extracted} skill mentions).`)
+      const result = await post<{ source: string; listings: number; skills_extracted: number }>(
+        `/sources/${id}/reprocess`,
+      )
+      setMessage(
+        `Re-extracted skills for ${result.listings} listings of “${result.source}” (${result.skills_extracted} skill mentions).`,
+      )
       sources.reload()
     } catch (err) {
       setError((err as Error).message)
@@ -68,8 +75,12 @@ export default function DataSources() {
     setError(null)
     setMessage(null)
     try {
-      const result = await post<{ summary: { imported: number; skipped_duplicates: number } }>('/jobs/reseed-sample')
-      setMessage(`Sample dataset reloaded: ${result.summary.imported} new listings, ${result.summary.skipped_duplicates} duplicates skipped.`)
+      const result = await post<{ summary: { imported: number; skipped_duplicates: number } }>(
+        '/jobs/reseed-sample',
+      )
+      setMessage(
+        `Sample dataset reloaded: ${result.summary.imported} new listings, ${result.summary.skipped_duplicates} duplicates skipped.`,
+      )
       sources.reload()
     } catch (err) {
       setError((err as Error).message)
@@ -110,7 +121,11 @@ export default function DataSources() {
     setError(null)
     setMessage(null)
     try {
-      await post('/sources', { source_name: newName, adapter: newAdapter, description: newDescription || null })
+      await post('/sources', {
+        source_name: newName,
+        adapter: newAdapter,
+        description: newDescription || null,
+      })
       setMessage(`Source “${newName}” created.`)
       setNewName('')
       setNewAdapter('')
@@ -129,7 +144,13 @@ export default function DataSources() {
     setError(null)
     setMessage(null)
     try {
-      const result = await post<{ imported: number; skipped_duplicates: number; rejected: number; skills_extracted: number; extraction_engine: string }>(`/sources/${id}/import`)
+      const result = await post<{
+        imported: number
+        skipped_duplicates: number
+        rejected: number
+        skills_extracted: number
+        extraction_engine: string
+      }>(`/sources/${id}/import`)
       setMessage(
         `Imported ${result.imported} listings, skipped ${result.skipped_duplicates} duplicates, rejected ${result.rejected}. ${result.skills_extracted} skill mentions extracted with ${result.extraction_engine}.`,
       )
@@ -147,11 +168,11 @@ export default function DataSources() {
     <div className="animate-in">
       <SectionTabs tabs={TREND_TABS} />
       <PageHeader
-        title="Data Sources"
-        description="Provenance for every listing: which source it came from, when it was imported and how well extraction performed."
+        title="Data sources"
+        description="Provenance, import status, and extraction quality for every stored job listing."
         actions={
           isAdmin ? (
-            <button className="btn-ghost" onClick={reseed} disabled={busy}>
+            <button type="button" className="btn-secondary" onClick={reseed} disabled={busy}>
               <RefreshCcw size={15} /> Reload sample data
             </button>
           ) : undefined
@@ -160,7 +181,10 @@ export default function DataSources() {
 
       <ErrorNote error={error} />
       {message && (
-        <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+        <div
+          role="status"
+          className="mb-4 rounded-lg border border-status-pos-border bg-status-pos-soft px-3.5 py-2.5 text-[13px] text-status-pos-ink"
+        >
           {message}
         </div>
       )}
@@ -170,33 +194,34 @@ export default function DataSources() {
       ) : sources.data && quality ? (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Listings stored" value={quality.total_listings.toLocaleString()} icon={<Database size={16} />} />
+            <StatCard
+              label="Listings stored"
+              value={quality.total_listings.toLocaleString()}
+              icon={<Database size={15} />}
+            />
             <StatCard
               label="Skill coverage"
               value={`${quality.skill_coverage_pct.toFixed(1)}%`}
               hint={`${quality.listings_without_skills} listings without skills`}
-              tone="teal"
-              icon={<ShieldCheck size={16} />}
+              icon={<ShieldCheck size={15} />}
             />
             <StatCard
               label="Average confidence"
               value={quality.average_confidence.toFixed(3)}
               hint={`${quality.average_skills_per_listing} skills per listing`}
-              tone="green"
             />
             <StatCard
               label="Duplicates blocked"
               value={quality.duplicates_blocked}
-              hint="Rejected on import by content hash"
-              tone="amber"
+              hint="Rejected by content hash"
             />
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card className="xl:col-span-2">
-              <CardHeader title="Sources" subtitle="Imports and their status" />
+          <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <Card className="overflow-hidden xl:col-span-2">
+              <CardHeader title="Sources" subtitle="Registered imports and status" />
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px]">
+                <table className="w-full min-w-[700px] border-collapse">
                   <thead>
                     <tr>
                       <th className="th">Source</th>
@@ -209,43 +234,63 @@ export default function DataSources() {
                       {isAdmin && <th className="th" />}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/10">
+                  <tbody className="divide-y divide-line-subtle">
                     {sources.data.sources.map((source) => (
                       <tr key={source.id}>
                         <td className="td">
-                          <p className="font-medium text-white">{source.source_name}</p>
-                          <p className="text-[11px] text-navy-400">{source.description}</p>
-                          {source.adapter && <p className="text-[10px] text-navy-300">adapter: {source.adapter}</p>}
+                          <p className="font-semibold text-ink">{source.source_name}</p>
+                          <p className="text-xs text-ink-muted">{source.description}</p>
+                          {source.adapter && (
+                            <p className="text-[11px] text-ink-faint">adapter: {source.adapter}</p>
+                          )}
                         </td>
-                        <td className="td text-xs">
-                          <Badge tone={source.data_kind === 'sample' ? 'amber' : 'blue'}>{source.source_type}</Badge>
+                        <td className="td">
+                          <Badge tone={source.data_kind === 'sample' ? 'amber' : 'blue'}>
+                            {source.source_type}
+                          </Badge>
                         </td>
-                        <td className="td text-xs">
+                        <td className="td">
                           <Badge tone={source.data_kind === 'sample' ? 'amber' : 'green'}>
-                            {source.data_kind === 'sample' ? 'sample' : 'real'}
+                            {source.data_kind === 'sample' ? 'sample' : 'imported'}
                           </Badge>
                         </td>
                         <td className="td text-right">{source.record_count.toLocaleString()}</td>
-                        <td className="td text-[11px] text-navy-500">
+                        <td className="td text-xs text-ink-muted">
                           {source.posted_range.from ?? '—'} → {source.posted_range.to ?? '—'}
                         </td>
-                        <td className="td text-[11px] text-navy-500">
+                        <td className="td text-xs text-ink-muted">
                           {source.last_imported_at ? new Date(source.last_imported_at).toLocaleString() : '—'}
                         </td>
                         <td className="td">
                           <Badge tone={source.status === 'ready' ? 'green' : 'amber'}>{source.status}</Badge>
                         </td>
                         {isAdmin && (
-                          <td className="td text-right space-x-1">
+                          <td className="td space-x-1 whitespace-nowrap text-right">
                             {source.adapter && source.adapter !== 'csv' && source.adapter !== 'sample' && (
-                              <button className="btn-ghost btn-sm" disabled={busy} onClick={() => importSource(source.id)}>
+                              <button
+                                type="button"
+                                className="btn-ghost btn-sm"
+                                disabled={busy}
+                                onClick={() => importSource(source.id)}
+                              >
                                 <Play size={12} /> Import
                               </button>
                             )}
-                            <button className="btn-ghost btn-sm" disabled={busy} onClick={() => setRunsFor(source.id)}>
+                            <button
+                              type="button"
+                              className="btn-ghost btn-sm"
+                              disabled={busy}
+                              onClick={() => setRunsFor(source.id)}
+                            >
                               Logs
                             </button>
-                            <button className="btn-ghost btn-sm" disabled={busy} onClick={() => reprocess(source.id)}>
+                            <button
+                              type="button"
+                              className="btn-ghost btn-sm"
+                              disabled={busy}
+                              onClick={() => reprocess(source.id)}
+                              aria-label={`Reprocess ${source.source_name}`}
+                            >
                               <RefreshCcw size={12} />
                             </button>
                           </td>
@@ -255,18 +300,17 @@ export default function DataSources() {
                   </tbody>
                 </table>
               </div>
-              <div className="border-t border-navy-100 px-4 py-2.5">
+              <div className="border-t border-line-subtle bg-canvas/50 p-4">
                 <Note>
-                  The platform imports only CSV files that a user uploads, or data from a licensed source or a
-                  permitted API. It does not scrape job boards.
+                  SkillCurrent imports only user-uploaded CSV files, starter samples, or configured API sources. It does not scrape job boards.
                 </Note>
               </div>
             </Card>
 
             <div className="space-y-4">
-              <Card>
-                <CardHeader title="Data quality checks" subtitle="Computed from the stored listings" />
-                <div className="space-y-2 px-4 py-3 text-xs">
+              <Card className="overflow-hidden">
+                <CardHeader title="Quality checks" subtitle="Measured on stored listings" />
+                <div className="space-y-2.5 px-5 py-4 text-[13px] tabular-nums">
                   {[
                     ['Missing descriptions', quality.missing_descriptions],
                     ['Missing posted dates', quality.missing_posted_dates],
@@ -277,90 +321,82 @@ export default function DataSources() {
                     ['Listings without skills', quality.listings_without_skills],
                   ].map(([label, value]) => (
                     <div key={String(label)} className="flex items-center justify-between">
-                      <span className="text-navy-500">{label}</span>
-                      <span className={`font-semibold ${Number(value) === 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                      <span className="text-ink-secondary">{label}</span>
+                      <span
+                        className={`font-semibold ${
+                          Number(value) === 0 ? 'text-status-pos-ink' : 'text-status-warn-ink'
+                        }`}
+                      >
                         {value}
                       </span>
                     </div>
                   ))}
-                  <div className="pt-2">
-                    <div className="flex items-center justify-between text-[11px] text-navy-500">
+                  <div className="border-t border-line-subtle pt-3">
+                    <div className="flex items-center justify-between text-xs text-ink-muted">
                       <span>Extraction confidence</span>
-                      <span className="font-semibold text-white">
+                      <span className="font-semibold text-ink">
                         {(quality.average_confidence * 100).toFixed(1)}%
                       </span>
                     </div>
-                    <div className="mt-1">
+                    <div className="mt-1.5">
                       <ProgressBar value={quality.average_confidence * 100} />
                     </div>
                   </div>
                 </div>
               </Card>
 
-              <Card>
-                <CardHeader title="Data quality audit" subtitle="Computed from stored listings" />
-                <div className="space-y-2 px-4 py-3 text-xs">
+              <Card className="overflow-hidden">
+                <CardHeader title="Dataset audit" subtitle="Sample composition and freshness" />
+                <div className="space-y-2 px-5 py-4 text-[13px] tabular-nums">
                   <div className="flex items-center justify-between">
-                    <span className="text-navy-500">Data kind</span>
-                    <span className="font-semibold text-white">{quality.data_kind ?? 'mixed'}</span>
+                    <span className="text-ink-secondary">Data kind</span>
+                    <span className="font-semibold capitalize text-ink">{quality.data_kind ?? 'mixed'}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-navy-500">Synthetic listings</span>
-                    <span className="font-semibold text-amber-400">
+                    <span className="text-ink-secondary">Synthetic sample</span>
+                    <span className="font-semibold text-status-warn-ink">
                       {quality.sample_listings ?? 0} ({(quality.synthetic_share_pct ?? 0).toFixed(1)}%)
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-navy-500">Real listings</span>
-                    <span className="font-semibold text-emerald-400">{quality.real_listings ?? 0}</span>
+                    <span className="text-ink-secondary">Imported listings</span>
+                    <span className="font-semibold text-status-pos-ink">{quality.real_listings ?? 0}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-navy-500">Distinct periods (months)</span>
-                    <span className={`font-semibold ${(quality.distinct_periods ?? 0) >= 2 ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {quality.distinct_periods ?? 0}
-                    </span>
+                    <span className="text-ink-secondary">Months covered</span>
+                    <span className="font-semibold text-ink">{quality.distinct_periods ?? 0}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-navy-500">Historical data available</span>
-                    <span className={`font-semibold ${quality.historical_data_available ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {quality.historical_data_available ? 'Yes' : 'No'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-navy-500">Roles with insufficient sample</span>
-                    <span className={`font-semibold ${(quality.insufficient_sample_sizes ?? 0) === 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    <span className="text-ink-secondary">Roles below threshold</span>
+                    <span
+                      className={`font-semibold ${
+                        (quality.insufficient_sample_sizes ?? 0) === 0
+                          ? 'text-status-pos-ink'
+                          : 'text-status-warn-ink'
+                      }`}
+                    >
                       {quality.insufficient_sample_sizes ?? 0}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-navy-500">Latest listing</span>
-                    <span className="font-semibold text-white">{quality.latest_listing ?? '—'}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-navy-500">Last import</span>
-                    <span className="font-semibold text-white">
-                      {quality.last_update ? new Date(quality.last_update).toLocaleString() : '—'}
-                    </span>
-                  </div>
-                  <div className="pt-2">
-                    <Note>
-                      Synthetic listings are labelled and must not be read as market-wide evidence. Percentages
-                      need at least 5 listings per role to be stable.
-                    </Note>
+                    <span className="text-ink-secondary">Latest listing</span>
+                    <span className="font-semibold text-ink">{quality.latest_listing ?? '—'}</span>
                   </div>
                 </div>
               </Card>
 
-              <Card>
-                <CardHeader title="Source distribution" subtitle="Listings per source" />
-                <div className="space-y-2 px-4 py-3">
+              <Card className="overflow-hidden">
+                <CardHeader title="Source distribution" subtitle="Share of stored records" />
+                <div className="space-y-2.5 px-5 py-4">
                   {quality.source_distribution.map((item) => {
                     const share = quality.total_listings ? (item.count / quality.total_listings) * 100 : 0
                     return (
                       <div key={item.name}>
-                        <div className="flex items-center justify-between text-[11px] text-navy-500">
+                        <div className="flex items-center justify-between gap-2 text-xs text-ink-secondary tabular-nums">
                           <span className="truncate">{item.name}</span>
-                          <span>{item.count} ({share.toFixed(0)}%)</span>
+                          <span className="shrink-0">
+                            {item.count} ({share.toFixed(0)}%)
+                          </span>
                         </div>
                         <div className="mt-1">
                           <ProgressBar value={share} tone="navy" height="h-1.5" />
@@ -372,12 +408,12 @@ export default function DataSources() {
               </Card>
 
               {isAdmin && (
-                <Card>
-                  <CardHeader title="Import a CSV" subtitle="Analyst and admin only" />
-                  <form onSubmit={upload} className="space-y-2 px-4 py-3">
+                <Card className="overflow-hidden">
+                  <CardHeader title="Import a CSV" subtitle="Admin and analyst only" />
+                  <form onSubmit={upload} className="space-y-3 px-5 py-4">
                     <input className="input" name="source_name" defaultValue="CSV Upload (user provided)" required />
-                    <input className="input" type="file" name="file" accept=".csv" required />
-                    <button className="btn-primary w-full" disabled={busy}>
+                    <input className="input py-1.5" type="file" name="file" accept=".csv" required />
+                    <button className="ts-button w-full" disabled={busy}>
                       <Upload size={14} /> {busy ? 'Importing…' : 'Import listings'}
                     </button>
                   </form>
@@ -385,18 +421,34 @@ export default function DataSources() {
               )}
 
               {isAdmin && (
-                <Card>
-                  <CardHeader title="Register an API source" subtitle="Analyst and admin only" />
-                  <form onSubmit={createSource} className="space-y-2 px-4 py-3">
-                    <input className="input" placeholder="Source name" value={newName} onChange={(e) => setNewName(e.target.value)} required />
-                    <select className="input" value={newAdapter} onChange={(e) => setNewAdapter(e.target.value)} required>
+                <Card className="overflow-hidden">
+                  <CardHeader title="Register API source" subtitle="Admin and analyst only" />
+                  <form onSubmit={createSource} className="space-y-3 px-5 py-4">
+                    <input
+                      className="input"
+                      placeholder="Source name"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      required
+                    />
+                    <select
+                      className="input"
+                      value={newAdapter}
+                      onChange={(e) => setNewAdapter(e.target.value)}
+                      required
+                    >
                       <option value="">Select adapter</option>
                       {adapters.data?.adapters.map((a) => (
                         <option key={a} value={a}>{a}</option>
                       ))}
                     </select>
-                    <input className="input" placeholder="Description (optional)" value={newDescription} onChange={(e) => setNewDescription(e.target.value)} />
-                    <button className="btn-primary w-full" disabled={busy || !newName || !newAdapter}>
+                    <input
+                      className="input"
+                      placeholder="Description (optional)"
+                      value={newDescription}
+                      onChange={(e) => setNewDescription(e.target.value)}
+                    />
+                    <button className="btn-secondary w-full" disabled={busy || !newName || !newAdapter}>
                       <Plus size={14} /> {busy ? 'Saving…' : 'Register source'}
                     </button>
                   </form>
@@ -406,13 +458,21 @@ export default function DataSources() {
           </div>
 
           {runsFor !== null && (
-            <Card className="mt-4">
-              <CardHeader title={`Ingestion logs for source ${runsFor}`} subtitle="Most recent first" />
+            <Card className="mt-5 overflow-hidden">
+              <CardHeader
+                title={`Ingestion logs for source ${runsFor}`}
+                subtitle="Most recent first"
+                action={
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => setRunsFor(null)}>
+                    Close logs
+                  </button>
+                }
+              />
               {runs.loading ? (
                 <Spinner label="Loading logs" />
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[640px]">
+                  <table className="w-full min-w-[640px] border-collapse">
                     <thead>
                       <tr>
                         <th className="th">Started</th>
@@ -425,10 +485,10 @@ export default function DataSources() {
                         <th className="th">Error</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/10">
+                    <tbody className="divide-y divide-line-subtle">
                       {(runs.data ?? []).map((run) => (
                         <tr key={run.id}>
-                          <td className="td text-[11px]">{new Date(run.started_at).toLocaleString()}</td>
+                          <td className="td text-xs">{new Date(run.started_at).toLocaleString()}</td>
                           <td className="td text-xs">{run.adapter}</td>
                           <td className="td">
                             <Badge tone={run.status === 'success' ? 'green' : 'amber'}>{run.status}</Badge>
@@ -437,21 +497,20 @@ export default function DataSources() {
                           <td className="td text-right">{run.skipped_duplicates}</td>
                           <td className="td text-right">{run.rejected}</td>
                           <td className="td text-right">{run.skills_extracted}</td>
-                          <td className="td text-[11px] text-rose-400">{run.error ?? '—'}</td>
+                          <td className="td text-xs text-status-neg-ink">{run.error ?? '—'}</td>
                         </tr>
                       ))}
                       {(runs.data ?? []).length === 0 && (
                         <tr>
-                          <td className="td text-xs text-navy-400" colSpan={8}>No ingestion runs recorded yet.</td>
+                          <td className="td py-6 text-center text-ink-muted" colSpan={8}>
+                            No ingestion runs recorded yet.
+                          </td>
                         </tr>
                       )}
                     </tbody>
                   </table>
                 </div>
               )}
-              <div className="border-t border-navy-100 px-4 py-2.5">
-                <button className="btn-ghost btn-sm" onClick={() => setRunsFor(null)}>Close logs</button>
-              </div>
             </Card>
           )}
         </>

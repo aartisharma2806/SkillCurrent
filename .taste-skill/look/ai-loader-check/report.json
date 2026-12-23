@@ -1,0 +1,114 @@
+{
+ "format": "taste-look/1",
+ "kind": "site",
+ "views": [
+  {
+   "height": 900,
+   "width": 1440,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 5719,
+   "samples": 6,
+   "shape": {
+    "heading": null,
+    "media": null,
+    "action": null,
+    "rhythm": [],
+    "tones": [
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31,
+     9,
+     8,
+     24,
+     31,
+     31,
+     31,
+     9,
+     8,
+     24,
+     31,
+     31,
+     31,
+     31,
+     31,
+     31
+    ],
+    "accent": null
+   },
+   "controls": 0,
+   "findings": [
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > section:nth-of-type(1) > p:nth-of-type(3)",
+     "what": "Computed colors give 3.31:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "network",
+     "where": "browser",
+     "what": "Stylesheet request failed. Check connectivity and the fallback."
+    }
+   ],
+   "counts": {
+    "contrast": 1
+   },
+   "inspectMs": 180,
+   "image": "desktop.jpg",
+   "frames": [
+    0
+   ],
+   "elapsedMs": 240
+  },
+  {
+   "height": 844,
+   "width": 390,
+   "reduced": false,
+   "scroll": 42,
+   "firstBytes": 5710,
+   "samples": 6,
+   "shape": {
+    "heading": null,
+    "media": null,
+    "action": null,
+    "rhythm": []
+   },
+   "controls": 0,
+   "findings": [
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(1) > section:nth-of-type(1) > p:nth-of-type(3)",
+     "what": "Computed colors give 3.31:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "review",
+     "code": "network",
+     "where": "browser",
+     "what": "Stylesheet request failed. Check connectivity and the fallback."
+    }
+   ],
+   "counts": {
+    "contrast": 1
+   },
+   "inspectMs": 170,
+   "image": "phone.jpg",
+   "frames": [
+    0,
+    42
+   ],
+   "elapsedMs": 405
+  }
+ ],
+ "readyMs": 520,
+ "sampledMs": 1166,
+ "elapsedMs": 1362,
+ "overview": "overview.jpg"
+}

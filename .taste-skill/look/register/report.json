@@ -1,0 +1,148 @@
+{
+ "format": "taste-look/1",
+ "kind": "site",
+ "views": [
+  {
+   "height": 900,
+   "width": 1440,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 864314,
+   "samples": 16,
+   "shape": {
+    "type": [
+     28,
+     560,
+     115,
+     0
+    ],
+    "fill": [
+     255,
+     255,
+     255
+    ],
+    "heading": [
+     12,
+     18,
+     28,
+     4
+    ],
+    "media": [
+     55,
+     67,
+     34,
+     24
+    ],
+    "action": [
+     12,
+     33,
+     28,
+     4
+    ],
+    "rhythm": [],
+    "tones": [
+     31,
+     31,
+     32,
+     29,
+     29,
+     31,
+     32,
+     32,
+     32,
+     30,
+     30,
+     31,
+     31,
+     31,
+     32,
+     31,
+     31,
+     31,
+     31,
+     28,
+     30,
+     31,
+     31,
+     31
+    ],
+    "accent": null
+   },
+   "controls": 11,
+   "findings": [
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(2) > div:nth-of-type(1) > form:nth-of-type(1) > button:nth-of-type(1)",
+     "what": "Computed colors give 1.00:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    }
+   ],
+   "counts": {
+    "contrast": 1
+   },
+   "inspectMs": 765,
+   "image": "desktop.jpg",
+   "frames": [
+    0
+   ],
+   "elapsedMs": 793
+  },
+  {
+   "height": 844,
+   "width": 390,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 864314,
+   "samples": 14,
+   "shape": {
+    "type": [
+     28,
+     560,
+     115,
+     0
+    ],
+    "fill": [
+     255,
+     255,
+     255
+    ],
+    "heading": [
+     5,
+     12,
+     90,
+     4
+    ],
+    "media": null,
+    "action": [
+     5,
+     28,
+     90,
+     5
+    ],
+    "rhythm": []
+   },
+   "controls": 11,
+   "findings": [
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "div:nth-of-type(2) > div:nth-of-type(1) > form:nth-of-type(1) > button:nth-of-type(1)",
+     "what": "Computed colors give 1.00:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    }
+   ],
+   "counts": {
+    "contrast": 1
+   },
+   "inspectMs": 652,
+   "image": "phone.jpg",
+   "frames": [
+    0
+   ],
+   "elapsedMs": 670
+  }
+ ],
+ "readyMs": 424,
+ "sampledMs": 1887,
+ "elapsedMs": 2063,
+ "overview": "overview.jpg"
+}

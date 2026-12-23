@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Bar,
   BarChart,
@@ -18,7 +18,6 @@ import { get, query } from '../lib/api'
 import type { DemandResponse, TrendPoint } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import {
-  Badge,
   Card,
   CardHeader,
   ChangeBadge,
@@ -29,7 +28,7 @@ import {
   ProgressBar,
   Spinner,
 } from '../components/ui'
-import { CHART_COLORS, axisProps, shortPeriod } from '../lib/charts'
+import { CHART_COLORS, axisProps, gridProps, shortPeriod } from '../lib/charts'
 import { SectionTabs, TREND_TABS } from '../components/SectionTabs'
 
 export default function SkillDemand() {
@@ -62,9 +61,16 @@ export default function SkillDemand() {
     dateTo,
   ])
 
+  // Auto-select the top skill so the trend chart immediately pairs an answer with evidence
+  useEffect(() => {
+    if (!selectedSkill && data?.items?.length) {
+      setSelectedSkill({ id: data.items[0].skill_id, name: data.items[0].skill_name })
+    }
+  }, [data, selectedSkill])
+
   const trend = useAsync<{ series: { skill_id: number; skill_name: string; points: TrendPoint[] }[] }>(
     () => get(`/skills/trends${params}${selectedSkill ? `&skill_ids=${selectedSkill.id}` : ''}`),
-    [params, selectedSkill],
+    [params, selectedSkill?.id],
   )
 
   const rows = useMemo(() => {
@@ -92,17 +98,11 @@ export default function SkillDemand() {
     <div className="animate-in">
       <SectionTabs tabs={TREND_TABS} />
       <PageHeader
-        title="Skill Trends"
-        description="See which skills jobs ask for most. Demand is the share of listings that mention a skill."
+        title="Skill demand"
+        description="Share of filtered listings mentioning each skill, compared with the previous period."
       />
-      <div className="mb-4">
-        <Note>
-          How to read this: 20% demand means 1 in 5 listings asks for that skill in the current
-          filter. Change shows the difference against the previous period.
-        </Note>
-      </div>
 
-      <div className="card mb-4 flex flex-wrap items-end gap-3 px-4 py-3">
+      <div className="sheet mb-5 flex flex-wrap items-end gap-3 p-4">
         <label className="min-w-[140px] flex-1">
           <span className="label">Role</span>
           <select className="input" value={role} onChange={(event) => setRole(event.target.value)}>
@@ -112,7 +112,7 @@ export default function SkillDemand() {
             ))}
           </select>
         </label>
-        <label className="min-w-[140px] flex-1">
+        <label className="min-w-[130px] flex-1">
           <span className="label">Location</span>
           <select className="input" value={location} onChange={(event) => setLocation(event.target.value)}>
             <option value="">All locations</option>
@@ -155,23 +155,23 @@ export default function SkillDemand() {
         <Spinner label="Computing demand" />
       ) : data ? (
         <>
-          <div className="mb-4">
+          <div className="mb-5">
             <Note>
-              {data.sample_size.toLocaleString()} eligible listings in the filter. Previous-period comparison:{' '}
+              <strong>{data.sample_size.toLocaleString()}</strong> eligible listings in filter. Compared against{' '}
               <strong>{data.comparison_basis}</strong> ({data.previous_sample.toLocaleString()} listings).{' '}
               {data.limitations}
             </Note>
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-            <Card className="xl:col-span-3">
+            <Card className="overflow-hidden xl:col-span-3">
               <CardHeader
-                title="Skill demand table"
-                subtitle="Click a skill to see its monthly trend"
+                title="Demand table"
+                subtitle="Select any row to plot its monthly demand trend"
                 action={
                   <div className="flex items-center gap-2">
                     <div className="relative">
-                      <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-navy-300" />
+                      <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
                       <input
                         className="input h-8 w-40 pl-7 text-xs"
                         placeholder="Filter skills"
@@ -180,6 +180,7 @@ export default function SkillDemand() {
                       />
                     </div>
                     <button
+                      type="button"
                       className="btn-ghost btn-sm"
                       onClick={() =>
                         setSort(sort === 'demand' ? 'change' : sort === 'change' ? 'name' : 'demand')
@@ -191,47 +192,50 @@ export default function SkillDemand() {
                   </div>
                 }
               />
-              <div className="max-h-[560px] overflow-x-auto overflow-y-auto">
-                <table className="w-full">
-                  <thead className="sticky top-0 bg-[#111D32] shadow-[0_1px_0_#1d2f47]">
+              <div className="max-h-[580px] overflow-x-auto overflow-y-auto">
+                <table className="w-full min-w-[540px] border-collapse">
+                  <thead className="sticky top-0 z-10 bg-surface shadow-[0_1px_0_#DFE3E8]">
                     <tr>
                       <th className="th">Skill</th>
                       <th className="th">Category</th>
                       <th className="th text-right">Listings</th>
-                      <th className="th">Demand</th>
+                      <th className="th">Share</th>
                       <th className="th text-right">Change</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/10">
-                    {rows.map((item) => (
-                      <tr
-                        key={item.skill_id}
-                        onClick={() => setSelectedSkill({ id: item.skill_id, name: item.skill_name })}
-                        className={`cursor-pointer transition-colors hover:bg-[#111D32]/5 ${
-                          selectedSkill?.id === item.skill_id ? 'bg-teal-50/40' : ''
-                        }`}
-                      >
-                        <td className="td font-medium text-white">{item.skill_name}</td>
-                        <td className="td text-xs text-navy-400">{item.category}</td>
-                        <td className="td text-right text-xs">{item.count}</td>
-                        <td className="td">
-                          <div className="flex items-center gap-2">
-                            <div className="w-24">
-                              <ProgressBar value={item.demand_percentage} />
+                  <tbody className="divide-y divide-line-subtle">
+                    {rows.map((item) => {
+                      const active = selectedSkill?.id === item.skill_id
+                      return (
+                        <tr
+                          key={item.skill_id}
+                          onClick={() => setSelectedSkill({ id: item.skill_id, name: item.skill_name })}
+                          className={`cursor-pointer transition-colors ${
+                            active ? 'bg-accent-soft' : 'hover:bg-canvas'
+                          }`}
+                        >
+                          <td className="td font-semibold text-ink">{item.skill_name}</td>
+                          <td className="td text-xs text-ink-muted">{item.category}</td>
+                          <td className="td text-right text-xs text-ink-muted">{item.count}</td>
+                          <td className="td">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-24">
+                                <ProgressBar value={item.demand_percentage} />
+                              </div>
+                              <span className="w-11 text-right text-xs font-semibold text-ink tabular-nums">
+                                {item.demand_percentage.toFixed(1)}%
+                              </span>
                             </div>
-                            <span className="text-xs font-semibold text-navy-200">
-                              {item.demand_percentage.toFixed(1)}%
-                            </span>
-                          </div>
-                        </td>
-                        <td className="td text-right">
-                          <ChangeBadge value={item.change_pp} />
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td className="td text-right">
+                            <ChangeBadge value={item.change_pp} />
+                          </td>
+                        </tr>
+                      )
+                    })}
                     {rows.length === 0 && (
                       <tr>
-                        <td className="td text-center text-navy-400" colSpan={5}>
+                        <td className="td py-10 text-center text-ink-muted" colSpan={5}>
                           No skills match this filter.
                         </td>
                       </tr>
@@ -247,42 +251,42 @@ export default function SkillDemand() {
             </Card>
 
             <div className="space-y-4 xl:col-span-2">
-              <Card>
+              <Card className="overflow-hidden">
                 <CardHeader
-                  title={selectedSkill ? `${selectedSkill.name} — monthly demand` : 'Monthly demand trend'}
+                  title={selectedSkill ? `${selectedSkill.name} over time` : 'Monthly demand trend'}
                   subtitle={
                     selectedSkill
-                      ? 'Share of listings per month that mention this skill'
-                      : 'Select a skill in the table to plot its trend'
+                      ? 'Monthly share of listings mentioning this skill'
+                      : 'Select a skill in the table'
                   }
                 />
-                <div className="h-56 px-2 py-3">
+                <div className="h-56 px-2 py-4">
                   {selectedSkill && trendData.length ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={trendData} margin={{ top: 5, right: 12, left: -16, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1d2f47" vertical={false} />
+                        <CartesianGrid {...gridProps} vertical={false} />
                         <XAxis dataKey="period" {...axisProps} />
                         <YAxis unit="%" {...axisProps} />
                         <Tooltip formatter={(value: number) => `${Number(value).toFixed(1)}%`} />
-                        <Line type="monotone" dataKey="demand" stroke="#16C7D5" strokeWidth={2} dot={{ r: 2 }} />
+                        <Line type="monotone" dataKey="demand" stroke="#0B6B6B" strokeWidth={2.25} dot={{ r: 2.5, fill: '#0B6B6B' }} />
                       </LineChart>
                     </ResponsiveContainer>
                   ) : (
-                    <p className="py-14 text-center text-sm text-navy-400">
-                      {selectedSkill ? 'No trend data.' : 'Choose a skill to see its trend.'}
+                    <p className="py-16 text-center text-sm text-ink-muted">
+                      {trend.loading ? 'Loading monthly trend…' : 'No monthly points for this skill.'}
                     </p>
                   )}
                 </div>
                 {selectedSkill && (
-                  <div className="border-t border-navy-100 px-4 py-2.5 text-[11px] text-navy-400">
-                    Monthly sample size varies; hover a point to see the demand value.
+                  <div className="border-t border-line-subtle bg-canvas/60 px-5 py-2.5 text-xs text-ink-muted">
+                    Monthly sample counts vary; hover points to inspect exact shares.
                   </div>
                 )}
               </Card>
 
-              <Card>
-                <CardHeader title="Category distribution" subtitle="Listings mentioning each category" />
-                <div className="h-52 px-2 py-2">
+              <Card className="overflow-hidden">
+                <CardHeader title="Category mix" subtitle="Listings per category" />
+                <div className="h-52 px-2 py-3">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie data={data.categories} dataKey="count" nameKey="name" innerRadius={42} outerRadius={72}>
@@ -296,16 +300,16 @@ export default function SkillDemand() {
                 </div>
               </Card>
 
-              <Card>
-                <CardHeader title="Demand by experience level" subtitle="Listings per experience level" />
-                <div className="h-44 px-2 py-2">
+              <Card className="overflow-hidden">
+                <CardHeader title="Experience mix" subtitle="Listings per level" />
+                <div className="h-44 px-2 py-3">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.experience_levels} margin={{ top: 0, right: 8, left: -22, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1d2f47" vertical={false} />
+                      <CartesianGrid {...gridProps} vertical={false} />
                       <XAxis dataKey="name" {...axisProps} />
                       <YAxis allowDecimals={false} {...axisProps} />
                       <Tooltip />
-                      <Bar dataKey="count" fill="#60A5FA" radius={[4, 4, 0, 0]} barSize={22} />
+                      <Bar dataKey="count" fill="#3E4C5E" radius={[3, 3, 0, 0]} barSize={22} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -313,11 +317,9 @@ export default function SkillDemand() {
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] text-navy-400">
-            <Badge tone="teal">Formula</Badge>
-            Skill demand % = (listings mentioning the skill ÷ eligible listings) × 100. Percentages describe this
-            sample, not the whole job market.
-          </div>
+          <p className="mt-4 text-xs text-ink-muted">
+            Formula: Demand % = (listings mentioning skill ÷ eligible listings) × 100. Figures describe this stored sample only.
+          </p>
         </>
       ) : null}
     </div>

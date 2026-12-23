@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react'
-import { AlertTriangle, Info, Inbox, Loader2, TrendingDown, TrendingUp } from 'lucide-react'
+import { AlertTriangle, Inbox, Info, Loader2, TrendingDown, TrendingUp } from 'lucide-react'
 
 export function PageHeader({
   title,
   description,
   actions,
-  eyebrow,
-  icon,
 }: {
   title: string
   description?: string
@@ -15,26 +13,20 @@ export function PageHeader({
   icon?: ReactNode
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex items-start gap-3.5">
-        {icon && (
-          <span className="mt-0.5 hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-brand-500/30 bg-brand-500/10 text-brand-400 sm:flex">
-            {icon}
-          </span>
+    <header className="mb-6 flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="ts-title text-[24px] leading-[1.18] text-ink sm:text-[28px]">{title}</h1>
+        {description && (
+          <p className="mt-1.5 max-w-[68ch] text-sm leading-relaxed text-ink-muted">{description}</p>
         )}
-        <div>
-          {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
-          <h1 className="text-2xl font-semibold leading-tight text-white sm:text-[28px]">{title}</h1>
-          {description && <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-navy-300">{description}</p>}
-        </div>
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </div>
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+    </header>
   )
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`card ${className}`}>{children}</section>
+  return <section className={`sheet ${className}`}>{children}</section>
 }
 
 export function CardHeader({
@@ -47,22 +39,14 @@ export function CardHeader({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-white/10 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+    <div className="flex flex-col gap-2.5 border-b border-line-subtle px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold text-white">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-navy-400">{subtitle}</p>}
+        <h2 className="text-[14px] font-semibold leading-snug text-ink">{title}</h2>
+        {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{subtitle}</p>}
       </div>
       {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
     </div>
   )
-}
-
-const STAT_TONES: Record<string, string> = {
-  brand: 'bg-brand-500/15 text-brand-300 border-brand-500/30',
-  navy: 'bg-white/5 text-navy-200 border-white/10',
-  teal: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
-  green: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
 }
 
 export function StatCard({
@@ -70,7 +54,6 @@ export function StatCard({
   value,
   hint,
   icon,
-  tone = 'navy',
 }: {
   label: string
   value: ReactNode
@@ -79,13 +62,15 @@ export function StatCard({
   tone?: 'navy' | 'brand' | 'teal' | 'green' | 'amber'
 }) {
   return (
-    <div className="card p-4 transition duration-300 hover:-translate-y-0.5 hover:shadow-raised">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-navy-400">{label}</p>
-        {icon && <span className={`rounded-xl border p-2 ${STAT_TONES[tone]}`}>{icon}</span>}
+    <div className="sheet px-4 py-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-ink-muted">{label}</p>
+        {icon && <span className="text-ink-faint">{icon}</span>}
       </div>
-      <p className="mt-2.5 text-[26px] font-semibold leading-none tracking-tight text-white">{value}</p>
-      {hint && <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-navy-400">{hint}</p>}
+      <p className="mt-2 text-[26px] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums">
+        {value}
+      </p>
+      {hint && <p className="mt-1.5 text-xs leading-snug text-ink-muted">{hint}</p>}
     </div>
   )
 }
@@ -98,17 +83,17 @@ export function Badge({
   tone?: 'slate' | 'green' | 'red' | 'amber' | 'blue' | 'teal' | 'violet'
 }) {
   const tones: Record<string, string> = {
-    slate: 'bg-white/5 text-navy-200 border-white/10',
-    green: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
-    red: 'bg-rose-500/10 text-rose-300 border-rose-500/30',
-    amber: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
-    blue: 'bg-brand-500/15 text-brand-300 border-brand-500/30',
-    teal: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
-    violet: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+    slate: 'bg-subtle text-ink-secondary border-line',
+    green: 'bg-status-pos-soft text-status-pos-ink border-status-pos-border',
+    red: 'bg-status-neg-soft text-status-neg-ink border-status-neg-border',
+    amber: 'bg-status-warn-soft text-status-warn-ink border-status-warn-border',
+    blue: 'bg-accent-soft text-accent border-accent-border',
+    teal: 'bg-accent-soft text-accent border-accent-border',
+    violet: 'bg-subtle text-ink border-line-strong',
   }
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10.5px] font-semibold capitalize ${tones[tone]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium leading-tight ${tones[tone]}`}
     >
       {children}
     </span>
@@ -116,15 +101,15 @@ export function Badge({
 }
 
 export function ChangeBadge({ value }: { value: number | null | undefined }) {
-  if (value === null || value === undefined) return <span className="text-xs text-navy-300">—</span>
+  if (value === null || value === undefined) return <span className="text-xs text-ink-faint tabular-nums">—</span>
   const positive = value >= 0
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold ${
-        positive ? 'text-emerald-400' : 'text-rose-400'
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold tabular-nums ${
+        positive ? 'text-status-pos-ink' : 'text-status-neg-ink'
       }`}
     >
-      {positive ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
+      {positive ? <TrendingUp size={13} aria-hidden="true" /> : <TrendingDown size={13} aria-hidden="true" />}
       {positive ? '+' : ''}
       {value.toFixed(1)} pp
     </span>
@@ -134,23 +119,23 @@ export function ChangeBadge({ value }: { value: number | null | undefined }) {
 export function ProgressBar({
   value,
   tone = 'teal',
-  height = 'h-2',
+  height = 'h-1.5',
 }: {
   value: number
   tone?: 'teal' | 'navy' | 'emerald' | 'amber' | 'brand'
   height?: string
 }) {
   const tones: Record<string, string> = {
-    teal: 'bg-teal-500',
-    navy: 'bg-[#1B2B42]',
-    emerald: 'bg-emerald-500',
-    amber: 'bg-amber-500',
-    brand: 'bg-brand-500',
+    teal: 'bg-accent',
+    navy: 'bg-ink',
+    emerald: 'bg-status-pos',
+    amber: 'bg-status-warn',
+    brand: 'bg-accent',
   }
   return (
-    <div className={`w-full overflow-hidden rounded-full bg-white/10 ${height}`}>
+    <div className={`w-full overflow-hidden rounded-full bg-subtle ${height}`}>
       <div
-        className={`h-full rounded-full ${tones[tone]} transition-all duration-700`}
+        className={`h-full rounded-full ${tones[tone]} transition-all duration-500`}
         style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
       />
     </div>
@@ -159,9 +144,9 @@ export function ProgressBar({
 
 export function Ring({
   value,
-  size = 92,
-  stroke = 8,
-  tone = '#16C7D5',
+  size = 88,
+  stroke = 7,
+  tone = '#0B6B6B',
   label,
   caption,
 }: {
@@ -179,7 +164,7 @@ export function Ring({
     <div className="inline-flex flex-col items-center">
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#22354D" strokeWidth={stroke} />
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#E6EAEE" strokeWidth={stroke} />
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -190,16 +175,16 @@ export function Ring({
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={circumference - (clamped / 100) * circumference}
-            className="transition-all duration-700"
+            className="transition-all duration-500"
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="font-semibold leading-none text-white" style={{ fontSize: size * 0.22 }}>
+          <span className="font-semibold leading-none text-ink tabular-nums" style={{ fontSize: size * 0.22 }}>
             {label ?? `${clamped.toFixed(0)}%`}
           </span>
         </div>
       </div>
-      {caption && <span className="mt-1.5 text-[11px] font-medium text-navy-400">{caption}</span>}
+      {caption && <span className="mt-1.5 text-xs text-ink-muted">{caption}</span>}
     </div>
   )
 }
@@ -208,16 +193,16 @@ export function Note({ children, tone = 'info' }: { children: ReactNode; tone?: 
   const isWarn = tone === 'warn'
   return (
     <div
-      className={`flex gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${
+      className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-[13px] leading-relaxed ${
         isWarn
-          ? 'border-amber-500/30 bg-amber-500/10 text-amber-200'
-          : 'border-white/10 bg-white/5 text-navy-200'
+          ? 'border-status-warn-border bg-status-warn-soft text-status-warn-ink'
+          : 'border-line bg-subtle/70 text-ink-secondary'
       }`}
     >
-      <span className={`mt-0.5 shrink-0 ${isWarn ? 'text-amber-400' : 'text-brand-400'}`}>
-        {isWarn ? <AlertTriangle size={14} /> : <Info size={14} />}
+      <span className={`mt-0.5 shrink-0 ${isWarn ? 'text-status-warn' : 'text-ink-muted'}`}>
+        {isWarn ? <AlertTriangle size={14} aria-hidden="true" /> : <Info size={14} aria-hidden="true" />}
       </span>
-      <div>{children}</div>
+      <div className="min-w-0">{children}</div>
     </div>
   )
 }
@@ -226,27 +211,30 @@ export function EmptyState({
   title,
   description,
   icon,
+  action,
 }: {
   title: string
   description?: string
   icon?: ReactNode
+  action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-navy-400">
-        {icon ?? <Inbox size={20} />}
+    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-subtle text-ink-muted">
+        {icon ?? <Inbox size={18} aria-hidden="true" />}
       </div>
-      <p className="mt-3.5 text-sm font-semibold text-white">{title}</p>
-      {description && <p className="mt-1.5 max-w-md text-xs leading-relaxed text-navy-400">{description}</p>}
+      <p className="mt-3 text-sm font-semibold text-ink">{title}</p>
+      {description && <p className="mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">{description}</p>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   )
 }
 
 export function Spinner({ label = 'Loading' }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-12 text-sm text-navy-400">
-      <Loader2 size={16} className="animate-spin text-brand-500" />
-      {label}…
+    <div className="flex items-center justify-center gap-2 py-12 text-sm text-ink-muted" role="status">
+      <Loader2 size={16} className="animate-spin text-accent" aria-hidden="true" />
+      <span>{label}…</span>
     </div>
   )
 }
@@ -258,10 +246,13 @@ export function Skeleton({ className = 'h-4 w-full' }: { className?: string }) {
 export function ErrorNote({ error, onRetry }: { error: string | null; onRetry?: () => void }) {
   if (!error) return null
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200">
+    <div
+      role="alert"
+      className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-status-neg-border bg-status-neg-soft px-3.5 py-2.5 text-sm text-status-neg-ink"
+    >
       <span>{error}</span>
       {onRetry && (
-        <button className="text-xs font-semibold underline" onClick={onRetry}>
+        <button type="button" className="text-xs font-semibold underline underline-offset-2" onClick={onRetry}>
           Try again
         </button>
       )}
@@ -281,18 +272,18 @@ export function Provenance({
   comparison?: string
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/10 px-4 py-2.5 text-[11px] text-navy-400">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-subtle bg-canvas/60 px-4 py-2.5 text-xs text-ink-muted tabular-nums sm:px-5">
       <span>
-        Sample size: <strong className="font-semibold text-navy-200">{sampleSize.toLocaleString()}</strong> listings
+        Sample: <strong className="font-semibold text-ink">{sampleSize.toLocaleString()}</strong> listings
       </span>
       {dateRange?.from && (
         <span>
-          Dates: <strong className="font-semibold text-navy-200">{dateRange.from}</strong> to{' '}
-          <strong className="font-semibold text-navy-200">{dateRange.to}</strong>
+          Dates: <strong className="font-semibold text-ink">{dateRange.from}</strong> to{' '}
+          <strong className="font-semibold text-ink">{dateRange.to}</strong>
         </span>
       )}
-      <span>{sources ?? 'Source: SkillCurrent sample dataset (synthetic)'}</span>
-      {comparison && <span>Comparison: {comparison}</span>}
+      <span>{sources ?? 'Source: labelled synthetic sample and imported listings'}</span>
+      {comparison && <span>Compared against: {comparison}</span>}
     </div>
   )
 }
@@ -302,7 +293,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
     <label className="block">
       <span className="label">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] text-navy-400">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-ink-muted">{hint}</span>}
     </label>
   )
 }

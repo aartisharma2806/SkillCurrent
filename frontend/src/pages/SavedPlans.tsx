@@ -15,12 +15,16 @@ import {
   Spinner,
 } from '../components/ui'
 
-const PRIORITY_TONE: Record<string, 'red' | 'amber' | 'slate'> = { high: 'red', medium: 'amber', low: 'slate' }
-const STATUS_TONE: Record<string, 'slate' | 'blue' | 'green' | 'amber'> = {
+const PRIORITY_TONE: Record<string, 'red' | 'amber' | 'slate'> = {
+  high: 'red',
+  medium: 'amber',
+  low: 'slate',
+}
+const STATUS_TONE: Record<string, 'slate' | 'blue' | 'green' | 'amber' | 'teal'> = {
   todo: 'slate',
   in_progress: 'blue',
   completed: 'green',
-  active: 'amber',
+  active: 'teal',
   archived: 'slate',
 }
 
@@ -34,7 +38,7 @@ export default function SavedPlans() {
       await patch<Plan>(`/learning-plans/${plan.id}/items/${item.id}`, changes)
       plans.reload()
     } catch (err) {
-      setError((err as Error).message)
+      setError(`Could not update ${item.skill_name}: ${(err as Error).message}`)
     }
   }
 
@@ -44,7 +48,7 @@ export default function SavedPlans() {
       await del<Plan>(`/learning-plans/${plan.id}/items/${item.id}`)
       plans.reload()
     } catch (err) {
-      setError((err as Error).message)
+      setError(`Could not remove ${item.skill_name}: ${(err as Error).message}`)
     }
   }
 
@@ -54,7 +58,7 @@ export default function SavedPlans() {
       await patch<Plan>(`/learning-plans/${plan.id}`, changes)
       plans.reload()
     } catch (err) {
-      setError((err as Error).message)
+      setError(`Could not update “${plan.title}”: ${(err as Error).message}`)
     }
   }
 
@@ -64,18 +68,18 @@ export default function SavedPlans() {
       await del(`/learning-plans/${plan.id}`)
       plans.reload()
     } catch (err) {
-      setError((err as Error).message)
+      setError(`Could not delete “${plan.title}”: ${(err as Error).message}`)
     }
   }
 
   return (
     <div className="animate-in">
       <PageHeader
-        title="Saved Plans"
-        description="All your learning plans, saved with their steps, progress and target date."
+        title="Saved plans"
+        description="All learning plans with their item states, priorities, and target dates."
         actions={
-          <Link to="/planner" className="btn-accent">
-            Open planner
+          <Link to="/planner" className="ts-button">
+            Open roadmap
           </Link>
         }
       />
@@ -83,63 +87,76 @@ export default function SavedPlans() {
       <ErrorNote error={error} />
 
       {plans.loading && !plans.data ? (
-        <Spinner label="Loading plans" />
+        <Spinner label="Loading saved plans" />
       ) : !plans.data?.length ? (
         <Card>
           <EmptyState
-            title="No learning plans yet"
-            description="Create a plan in the Learning Planner. You can keep one plan per target role."
+            title="No learning plans saved"
+            description="Create a roadmap from your ranked gaps in the Learning roadmap view. You can maintain one plan per target role."
+            action={
+              <Link to="/planner" className="ts-button">
+                Open roadmap
+              </Link>
+            }
           />
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {plans.data.map((plan) => (
-            <Card key={plan.id}>
+            <Card key={plan.id} className="overflow-hidden">
               <CardHeader
                 title={plan.title}
                 subtitle={`${plan.role_name ?? 'General'} · ${plan.items.length} ${plan.items.length === 1 ? 'skill' : 'skills'} · created ${new Date(plan.created_at).toLocaleDateString()}`}
                 action={
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <select
-                      className="input h-8 w-auto text-xs"
+                      className="input h-8 w-auto py-0 text-xs capitalize"
                       value={plan.status}
                       onChange={(event) => updatePlan(plan, { status: event.target.value })}
+                      aria-label={`Status for ${plan.title}`}
                     >
-                      <option value="active">active</option>
-                      <option value="completed">completed</option>
-                      <option value="archived">archived</option>
+                      <option value="active">Active</option>
+                      <option value="completed">Completed</option>
+                      <option value="archived">Archived</option>
                     </select>
                     <button
+                      type="button"
                       onClick={() => removePlan(plan)}
-                      className="rounded-md p-1.5 text-navy-300 hover:bg-rose-500/10 hover:text-rose-400"
-                      aria-label="Delete plan"
+                      className="rounded-md p-1.5 text-ink-faint transition hover:bg-status-neg-soft hover:text-status-neg-ink"
+                      aria-label={`Delete ${plan.title}`}
                     >
                       <Trash2 size={14} />
                     </button>
                   </div>
                 }
               />
-              <div className="flex items-center gap-3 border-b border-navy-100 px-4 py-2.5">
+              <div className="flex items-center gap-3 border-b border-line-subtle px-5 py-3">
                 <div className="flex-1">
                   <ProgressBar value={plan.progress_pct} tone="emerald" />
                 </div>
-                <span className="text-xs font-semibold text-white">{plan.progress_pct.toFixed(0)}%</span>
-                <Badge tone={STATUS_TONE[plan.status]}>{plan.status}</Badge>
+                <span className="text-xs font-semibold text-ink tabular-nums">
+                  {plan.progress_pct.toFixed(0)}%
+                </span>
+                <Badge tone={STATUS_TONE[plan.status] ?? 'slate'}>{plan.status}</Badge>
               </div>
-              <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[11px] text-navy-500">
-                <CalendarDays size={12} />
+              <div className="flex flex-wrap items-center gap-2 border-b border-line-subtle bg-canvas/50 px-5 py-2.5 text-xs text-ink-muted tabular-nums">
+                <CalendarDays size={13} />
                 <input
                   type="date"
-                  className="input h-7 w-auto py-0 text-[11px]"
+                  className="input h-7 w-auto py-0 text-xs"
                   value={plan.target_date ?? ''}
                   onChange={(event) => updatePlan(plan, { target_date: event.target.value || null })}
+                  aria-label={`Target date for ${plan.title}`}
                 />
-                {plan.items.filter((item) => item.status === 'completed').length} of {plan.items.length} completed
+                <span>
+                  {plan.items.filter((item) => item.status === 'completed').length} of {plan.items.length} done
+                </span>
               </div>
-              <div className="max-h-80 divide-y divide-white/10 overflow-y-auto">
+              <div className="max-h-80 divide-y divide-line-subtle overflow-y-auto">
                 {plan.items.map((item) => (
-                  <div key={item.id} className="flex items-center gap-2 px-4 py-2">
+                  <div key={item.id} className="flex items-center gap-2.5 px-5 py-2.5">
                     <button
+                      type="button"
                       onClick={() =>
                         updateItem(plan, item, {
                           status:
@@ -150,31 +167,39 @@ export default function SavedPlans() {
                                 : 'completed',
                         })
                       }
-                      className="text-navy-400 hover:text-teal-400"
-                      title="Cycle status"
+                      className="shrink-0 text-ink-faint transition hover:text-accent"
+                      title="Cycle status: to do → in progress → completed"
+                      aria-label={`Change status for ${item.skill_name}`}
                     >
                       {item.status === 'completed' ? (
-                        <CheckCircle2 size={16} className="text-emerald-500" />
+                        <CheckCircle2 size={16} className="text-status-pos" />
                       ) : item.status === 'in_progress' ? (
-                        <PlayCircle size={16} className="text-sky-500" />
+                        <PlayCircle size={16} className="text-accent" />
                       ) : (
                         <Circle size={16} />
                       )}
                     </button>
-                                        <div className="min-w-0 flex-1">
-                      <p className={`truncate text-xs ${item.status === 'completed' ? 'text-navy-400 line-through' : 'font-medium text-white'}`}>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`truncate text-[13.5px] ${
+                          item.status === 'completed'
+                            ? 'text-ink-muted line-through'
+                            : 'font-medium text-ink'
+                        }`}
+                      >
                         {item.skill_name}
                       </p>
-                      <p className="text-[10px] text-navy-400">
+                      <p className="text-xs text-ink-muted tabular-nums">
                         {item.category}
                         {item.stage ? ` · ${item.stage}` : ''}
                         {item.estimated_hours ? ` · ${item.estimated_hours}h` : ''}
                       </p>
-                    </div>
+                    </div>
                     <select
-                      className="input h-7 w-[92px] py-0 text-[11px]"
+                      className="input h-7 w-[88px] py-0 text-xs capitalize"
                       value={item.priority}
                       onChange={(event) => updateItem(plan, item, { priority: event.target.value })}
+                      aria-label={`Priority for ${item.skill_name}`}
                     >
                       <option value="high">high</option>
                       <option value="medium">medium</option>
@@ -182,24 +207,26 @@ export default function SavedPlans() {
                     </select>
                     <Badge tone={PRIORITY_TONE[item.priority]}>{item.priority}</Badge>
                     <button
+                      type="button"
                       onClick={() => removeItem(plan, item)}
-                      className="rounded p-1 text-navy-300 hover:text-rose-400"
-                      aria-label="Remove item"
+                      className="rounded p-1 text-ink-faint transition hover:bg-status-neg-soft hover:text-status-neg-ink"
+                      aria-label={`Remove ${item.skill_name}`}
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={13} />
                     </button>
                   </div>
                 ))}
                 {plan.items.length === 0 && (
-                  <p className="px-4 py-6 text-center text-xs text-navy-400">This plan is empty.</p>
+                  <p className="px-5 py-8 text-center text-xs text-ink-muted">This plan has no skills yet.</p>
                 )}
               </div>
               {plan.status !== 'archived' && (
                 <button
-                  className="flex w-full items-center justify-center gap-1.5 border-t border-navy-100 py-2 text-[11px] font-medium text-navy-500 hover:bg-[#111D32]/5"
+                  type="button"
+                  className="flex w-full items-center justify-center gap-1.5 border-t border-line-subtle py-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
                   onClick={() => updatePlan(plan, { status: 'archived' })}
                 >
-                  <Archive size={12} /> Archive plan
+                  <Archive size={13} /> Archive plan
                 </button>
               )}
             </Card>
