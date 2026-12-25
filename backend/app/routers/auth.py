@@ -1,6 +1,7 @@
 """Authentication and profile endpoints."""
 from __future__ import annotations
 
+import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -43,6 +44,7 @@ from ..services.supabase_auth import (
     verify_email_otp,
 )
 
+logger = logging.getLogger("skillcurrent.auth")
 router = APIRouter(tags=["auth"])
 
 REFRESH_COOKIE_NAME = "skillcurrent_refresh"
@@ -183,6 +185,7 @@ def register(
     email = payload.email.strip().lower()
     existing = db.scalar(select(User).where(User.email == email))
     if existing is not None:
+        logger.info("register_failed reason=email_exists")
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists")
 
     require_otp = config.SUPABASE_OTP_ENABLED and config.SUPABASE_OTP_REQUIRED
@@ -199,6 +202,7 @@ def register(
     db.add(user)
     db.commit()
     db.refresh(user)
+    logger.info("register_ok user_id=%s require_otp=%s db=%s", user.id, require_otp, db.bind.dialect.name if db.bind is not None else "unknown")
 
     if require_otp:
         try:
@@ -227,17 +231,24 @@ def login(
     login_limiter.check_limit(request)
     email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
-    if user is None or not verify_password(payload.password, user.password_hash):
+    if user is None:
         login_limiter.record(request)
+        logger.info("login_failed reason=user_not_found db=%s", db.bind.dialect.name if db.bind is not None else "unknown")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password")
+    if not verify_password(payload.password, user.password_hash):
+        login_limiter.record(request)
+        logger.info("login_failed reason=bad_password user_id=%s", user.id)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email or password")
     login_limiter.reset(request)
 
     if config.SUPABASE_OTP_ENABLED and config.SUPABASE_OTP_REQUIRED and not user.email_verified:
+        logger.info("login_failed reason=email_unverified user_id=%s", user.id)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Please verify your email with the OTP code before signing in.",
         )
 
+    logger.info("login_ok user_id=%s db=%s", user.id, db.bind.dialect.name if db.bind is not None else "unknown")
     return _issue_session(db, response, user)
 
 
@@ -250,15 +261,27 @@ def refresh_session(
     """Rotate the HttpOnly refresh cookie and return a fresh short-lived access token."""
     raw_token = request.cookies.get(REFRESH_COOKIE_NAME)
     if not raw_token:
+        logger.info("refresh_failed reason=missing_cookie")
         _clear_refresh_cookie(response)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session missing")
 
     token_hash = hash_refresh_token(raw_token)
     record = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
-    if record is None or record.revoked or _is_expired(record.expires_at):
-        if record is not None and not record.revoked:
-            record.revoked = True
-            db.commit()
+    if record is None:
+        logger.warning(
+            "refresh_failed reason=token_not_found db=%s",
+            db.bind.dialect.name if db.bind is not None else "unknown",
+        )
+        _clear_refresh_cookie(response)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session expired or revoked")
+    if record.revoked:
+        logger.info("refresh_failed reason=token_revoked user_id=%s", record.user_id)
+        _clear_refresh_cookie(response)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session expired or revoked")
+    if _is_expired(record.expires_at):
+        record.revoked = True
+        db.commit()
+        logger.info("refresh_failed reason=token_expired user_id=%s", record.user_id)
         _clear_refresh_cookie(response)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session expired or revoked")
 
@@ -266,11 +289,13 @@ def refresh_session(
     if user is None:
         record.revoked = True
         db.commit()
+        logger.warning("refresh_failed reason=user_not_found user_id=%s", record.user_id)
         _clear_refresh_cookie(response)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     if config.SUPABASE_OTP_ENABLED and config.SUPABASE_OTP_REQUIRED and not user.email_verified:
         record.revoked = True
         db.commit()
+        logger.info("refresh_failed reason=email_unverified user_id=%s", user.id)
         _clear_refresh_cookie(response)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -278,6 +303,7 @@ def refresh_session(
         )
 
     record.revoked = True
+    logger.info("refresh_ok user_id=%s", user.id)
     return _issue_session(db, response, user)
 
 
@@ -295,6 +321,9 @@ def logout(
         if record is not None and not record.revoked:
             record.revoked = True
             db.commit()
+            logger.info("logout_ok user_id=%s", record.user_id)
+    else:
+        logger.info("logout_ok reason=no_cookie")
     _clear_refresh_cookie(response)
     return {"status": "signed out"}
 
@@ -384,6 +413,7 @@ def change_password(
     user.token_version = (user.token_version or 0) + 1
     _revoke_user_refresh_tokens(db, user.id)
     db.commit()
+    logger.info("password_changed_sessions_revoked user_id=%s", user.id)
     _clear_refresh_cookie(response)
     return {"status": "password updated"}
 

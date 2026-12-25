@@ -3,7 +3,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, Mail, RefreshCw } from 'lucide-react'
 import { AuthShell } from '../components/AuthShell'
 import { OtpInput } from '../components/OtpInput'
-import { getPendingEmail, setPendingEmail, useAuth } from '../lib/auth'
+import { useAuth } from '../lib/auth'
+import { getPendingEmail, setPendingEmail } from '../lib/authStorage'
 import { maskEmail } from '../lib/emailMask'
 
 const COOLDOWN_SECONDS = 60

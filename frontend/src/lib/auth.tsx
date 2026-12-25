@@ -13,9 +13,18 @@ import {
   setUnauthorizedHandler,
   type RefreshResult,
 } from './api'
+import {
+  readPendingProfile,
+  savePendingProfile,
+  setPendingEmail,
+  setResetEmail,
+  type PendingProfile,
+} from './authStorage'
 import { friendlyOtpError } from './emailMask'
 import { getSupabaseClient, resolveSupabaseErrorMessage } from './supabase'
 import type { AuthConfig, TokenResponse, User } from './types'
+
+const TRANSIENT_REFRESH_BACKOFF_MS = [15_000, 30_000, 60_000, 120_000]
 
 function toSupabaseApiError(
   endpointPath: string,
@@ -28,21 +37,17 @@ function toSupabaseApiError(
   return new ApiError(friendlyOtpError(raw, status), status)
 }
 
-const PENDING_PROFILE_KEY = 'skillcurrent.pending_profile'
-const PENDING_EMAIL_KEY = 'skillcurrent.pending_email'
-const RESET_EMAIL_KEY = 'skillcurrent.reset_email'
+function logAuthEvent(event: string, detail?: Record<string, string | number | boolean>) {
+  if (typeof console === 'undefined') return
+  // Never log passwords, access tokens, refresh tokens, cookies, emails, or secret keys.
+  if (detail) console.info(`[auth] ${event}`, detail)
+  else console.info(`[auth] ${event}`)
+}
 
 type RegisterResult = {
   requiresOtp: boolean
   email: string
   otpSent: boolean
-}
-
-type PendingProfile = {
-  name?: string
-  experience_level?: string
-  preferred_role?: string | null
-  preferred_location?: string | null
 }
 
 type AuthState = {
@@ -79,58 +84,6 @@ function readJwtExpiryMs(token: string | null): number | null {
   }
 }
 
-function readPendingProfile(): PendingProfile {
-  try {
-    const raw = sessionStorage.getItem(PENDING_PROFILE_KEY)
-    return raw ? (JSON.parse(raw) as PendingProfile) : {}
-  } catch {
-    return {}
-  }
-}
-
-function savePendingProfile(profile: PendingProfile | null) {
-  try {
-    if (profile) sessionStorage.setItem(PENDING_PROFILE_KEY, JSON.stringify(profile))
-    else sessionStorage.removeItem(PENDING_PROFILE_KEY)
-  } catch {
-    // Ignore restricted storage environments.
-  }
-}
-
-export function getPendingEmail(): string {
-  try {
-    return sessionStorage.getItem(PENDING_EMAIL_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-export function setPendingEmail(email: string | null) {
-  try {
-    if (email) sessionStorage.setItem(PENDING_EMAIL_KEY, email.trim().toLowerCase())
-    else sessionStorage.removeItem(PENDING_EMAIL_KEY)
-  } catch {
-    // Ignore restricted storage environments.
-  }
-}
-
-export function getResetEmail(): string {
-  try {
-    return sessionStorage.getItem(RESET_EMAIL_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
-export function setResetEmail(email: string | null) {
-  try {
-    if (email) sessionStorage.setItem(RESET_EMAIL_KEY, email.trim().toLowerCase())
-    else sessionStorage.removeItem(RESET_EMAIL_KEY)
-  } catch {
-    // Ignore restricted storage environments.
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(() => (getToken() ? getCachedUser<User>() : null))
   const [loading, setLoading] = useState(true)
@@ -141,15 +94,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     provider: null,
   })
   const timerRef = useRef<number | null>(null)
+  const transientAttemptRef = useRef(0)
   const userRef = useRef<User | null>(user)
   const configRef = useRef<AuthConfig>(authConfig)
   configRef.current = authConfig
   userRef.current = user
 
+  const nextTransientDelay = useCallback(() => {
+    const idx = Math.min(transientAttemptRef.current, TRANSIENT_REFRESH_BACKOFF_MS.length - 1)
+    transientAttemptRef.current += 1
+    return TRANSIENT_REFRESH_BACKOFF_MS[idx]
+  }, [])
+
   const setUser = useCallback((next: User | null) => {
     setUserState(next)
     setCachedUser(next)
-    if (next) setSessionExpired(false)
+    if (next) {
+      setSessionExpired(false)
+      transientAttemptRef.current = 0
+    }
   }, [])
 
   const clearRefreshTimer = useCallback(() => {
@@ -168,13 +131,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         overrideDelayMs ?? Math.max(30_000, (expMs as number) - Date.now() - 120_000)
       timerRef.current = window.setTimeout(() => {
         void refreshAccessToken().then((result) => {
+          logAuthEvent('proactive_refresh', { result })
           if (result === 'ok') {
+            transientAttemptRef.current = 0
             scheduleProactiveRefresh()
           } else if (result === 'transient') {
-            // Transient outage / offline — keep session alive and retry automatically.
-            scheduleProactiveRefresh(30_000)
+            // Transient outage / ECONNREFUSED / offline — keep session alive and back off smoothly.
+            scheduleProactiveRefresh(nextTransientDelay())
           } else {
             // Genuinely expired or revoked session.
+            logAuthEvent('session_invalidated', { reason: 'proactive_refresh_unauthorized' })
             clearRefreshTimer()
             if (userRef.current) setSessionExpired(true)
             setToken(null)
@@ -183,11 +149,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
       }, delayMs)
     },
-    [clearRefreshTimer, setUser],
+    [clearRefreshTimer, nextTransientDelay, setUser],
   )
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      logAuthEvent('session_invalidated', { reason: 'api_unauthorized' })
       clearRefreshTimer()
       if (userRef.current || getCachedUser<User>()) {
         setSessionExpired(true)
@@ -252,10 +219,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const cached = getCachedUser<User>()
     if (!token) {
       const restored = await refreshAccessToken()
+      logAuthEvent('session_restore_refresh', { result: restored })
       if (restored === 'transient') {
-        // Temporary network/server failure — keep cached profile visible and retry in 15s.
+        // Temporary network/server failure — keep cached profile visible and back off smoothly.
         if (cached) setUserState(cached)
-        scheduleProactiveRefresh(15_000)
+        scheduleProactiveRefresh(nextTransientDelay())
         setLoading(false)
         return
       }
@@ -273,7 +241,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           } catch (err) {
             if (!(err instanceof ApiError) || err.status >= 500 || err.status === 0) {
               if (cached) setUserState(cached)
-              scheduleProactiveRefresh(15_000)
+              scheduleProactiveRefresh(nextTransientDelay())
               setLoading(false)
               return
             }
@@ -296,14 +264,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearRefreshTimer()
         setUser(null)
       } else {
-        // Transient server or network error — preserve existing session & retry soon.
+        // Transient server or network error — preserve existing session & back off smoothly.
         if (cached) setUserState(cached)
-        scheduleProactiveRefresh(20_000)
+        scheduleProactiveRefresh(nextTransientDelay())
       }
     } finally {
       setLoading(false)
     }
-  }, [clearRefreshTimer, exchangeSupabaseToken, loadConfig, scheduleProactiveRefresh, setUser])
+  }, [clearRefreshTimer, exchangeSupabaseToken, loadConfig, nextTransientDelay, scheduleProactiveRefresh, setUser])
 
   useEffect(() => {
     void refresh()
@@ -315,22 +283,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const expMs = readJwtExpiryMs(getToken())
       if (!expMs || expMs - Date.now() < 180_000) {
         void refreshAccessToken().then((result) => {
-          if (result === 'ok') scheduleProactiveRefresh()
-          else if (result === 'transient') scheduleProactiveRefresh(30_000)
+          if (result === 'ok') {
+            transientAttemptRef.current = 0
+            scheduleProactiveRefresh()
+          } else if (result === 'transient') {
+            scheduleProactiveRefresh(nextTransientDelay())
+          }
         })
       }
+    }
+    const onOnline = () => {
+      transientAttemptRef.current = 0
+      checkAndRefresh()
     }
     const onVisible = () => {
       if (document.visibilityState === 'visible') checkAndRefresh()
     }
-    window.addEventListener('online', checkAndRefresh)
+    window.addEventListener('online', onOnline)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
-      window.removeEventListener('online', checkAndRefresh)
+      window.removeEventListener('online', onOnline)
       document.removeEventListener('visibilitychange', onVisible)
       clearRefreshTimer()
     }
-  }, [clearRefreshTimer, scheduleProactiveRefresh])
+  }, [clearRefreshTimer, nextTransientDelay, scheduleProactiveRefresh])
 
   const requireSupabase = useCallback(async () => {
     const existing = getSupabaseClient(configRef.current)
@@ -367,9 +343,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setPendingEmail(null)
         setToken(response.access_token)
         setUser(response.user)
+        logAuthEvent('login_ok', { provider: 'backend' })
         scheduleProactiveRefresh()
       } catch (err) {
         const apiErr = err as ApiError
+        logAuthEvent('login_failed', { provider: 'backend', status: apiErr.status ?? 0 })
         if (apiErr.status === 403 && /verify/i.test(apiErr.message)) {
           setPendingEmail(normalized)
         }
@@ -610,6 +588,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(() => {
+    logAuthEvent('logout', { reason: 'explicit_user_action' })
     clearRefreshTimer()
     savePendingProfile(null)
     setPendingEmail(null)

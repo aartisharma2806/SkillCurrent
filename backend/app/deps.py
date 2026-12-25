@@ -1,6 +1,8 @@
 """Shared FastAPI dependencies."""
 from __future__ import annotations
 
+import logging
+
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -11,6 +13,7 @@ from .database import get_db
 from .models import User
 from .security import decode_token
 
+logger = logging.getLogger("skillcurrent.auth")
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
@@ -20,17 +23,30 @@ def get_current_user(
 ) -> User:
     """Resolve the signed-in user from the bearer token."""
     if credentials is None:
+        logger.info("auth_reject reason=missing_bearer")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
     try:
         payload = decode_token(credentials.credentials)
-    except jwt.PyJWTError:
+    except jwt.ExpiredSignatureError:
+        logger.info("auth_reject reason=expired_jwt")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token") from None
-    user = db.get(User, int(payload["sub"]))
+    except jwt.PyJWTError:
+        logger.info("auth_reject reason=invalid_jwt")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token") from None
+    user_id = int(payload["sub"])
+    user = db.get(User, user_id)
     if user is None:
+        logger.warning(
+            "auth_reject reason=user_not_found user_id=%s db=%s",
+            user_id,
+            db.bind.dialect.name if db.bind is not None else "unknown",
+        )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     if int(payload.get("token_version", 0)) != int(user.token_version or 0):
+        logger.info("auth_reject reason=token_version_mismatch user_id=%s", user.id)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked")
     if config.SUPABASE_OTP_ENABLED and config.SUPABASE_OTP_REQUIRED and not user.email_verified:
+        logger.info("auth_reject reason=email_unverified user_id=%s", user.id)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Email verification is required to access this resource.",

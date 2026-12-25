@@ -3,7 +3,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { AuthShell } from '../components/AuthShell'
 import { OtpInput } from '../components/OtpInput'
-import { getResetEmail, useAuth } from '../lib/auth'
+import { useAuth } from '../lib/auth'
+import { getResetEmail } from '../lib/authStorage'
 import { maskEmail } from '../lib/emailMask'
 
 function passwordValid(value: string) {
