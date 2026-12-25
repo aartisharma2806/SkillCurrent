@@ -54,6 +54,16 @@ class AuthConfigOut(BaseModel):
     otp_enabled: bool
     otp_required: bool
     provider: str | None = None
+    supabase_url: str | None = None
+    supabase_publishable_key: str | None = None
+
+
+class SupabaseSessionRequest(BaseModel):
+    access_token: str = Field(min_length=16, max_length=4096)
+    name: str | None = Field(default=None, max_length=120)
+    experience_level: str | None = None
+    preferred_role: str | None = None
+    preferred_location: str | None = None
 
 
 class OtpSendRequest(BaseModel):

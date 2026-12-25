@@ -16,6 +16,8 @@ export type AuthConfig = {
   otp_enabled: boolean
   otp_required: boolean
   provider: string | null
+  supabase_url?: string | null
+  supabase_publishable_key?: string | null
 }
 
 export type TokenResponse = {

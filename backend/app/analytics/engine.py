@@ -92,10 +92,16 @@ def _merge(jobs: pd.DataFrame, extracted: pd.DataFrame, skills: pd.DataFrame) ->
     return merged
 
 
-def demand_rows(db: Session, filters: dict | None = None, *, limit: int = 500) -> dict:
+def demand_rows(
+    db: Session,
+    filters: dict | None = None,
+    *,
+    limit: int = 500,
+    _frames: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame] | None = None,
+) -> dict:
     """Skill demand percentages for the selected sample."""
     filters = filters or {}
-    jobs, extracted, skills = load_frames(db)
+    jobs, extracted, skills = _frames if _frames is not None else load_frames(db)
     filtered = _filter_jobs(jobs, filters)
     merged = _merge(filtered, extracted, skills)
     sample_size = int(filtered["id"].nunique()) if not filtered.empty else 0
@@ -167,10 +173,15 @@ def demand_rows(db: Session, filters: dict | None = None, *, limit: int = 500) -
     }
 
 
-def demand_breakdown(db: Session, filters: dict | None = None) -> dict:
+def demand_breakdown(
+    db: Session,
+    filters: dict | None = None,
+    *,
+    _frames: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame] | None = None,
+) -> dict:
     """Category, role, location and monthly distributions for the dashboard."""
     filters = filters or {}
-    jobs, extracted, skills = load_frames(db)
+    jobs, extracted, skills = _frames if _frames is not None else load_frames(db)
     filtered = _filter_jobs(jobs, filters)
     merged = _merge(filtered, extracted, skills)
 
@@ -247,9 +258,15 @@ def top_skill_series(db: Session, filters: dict | None = None, *, top_n: int = 5
     return series
 
 
-def emerging_skills(db: Session, *, recent_days: int = 90, min_sample: int = 10) -> dict:
+def emerging_skills(
+    db: Session,
+    *,
+    recent_days: int = 90,
+    min_sample: int = 10,
+    _frames: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame] | None = None,
+) -> dict:
     """Compare two equal-length windows and classify skill movement."""
-    jobs, extracted, skills = load_frames(db)
+    jobs, extracted, skills = _frames if _frames is not None else load_frames(db)
     if jobs.empty or extracted.empty:
         return {"items": [], "window_recent": {}, "window_previous": {}, "min_sample_threshold": min_sample}
 
@@ -588,9 +605,13 @@ def compare_roles(db: Session, roles: list[str]) -> dict:
     }
 
 
-def dataset_summary(db: Session) -> dict:
+def dataset_summary(
+    db: Session,
+    *,
+    _frames: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame] | None = None,
+) -> dict:
     """Headline metrics for the dashboard header and overview tiles."""
-    jobs, extracted, skills = load_frames(db)
+    jobs, extracted, skills = _frames if _frames is not None else load_frames(db)
     sources = db.scalars(select(JobSource)).all()
     total_jobs = int(jobs["id"].nunique()) if not jobs.empty else 0
     unique_skills = int(extracted["skill_id"].nunique()) if not extracted.empty else 0

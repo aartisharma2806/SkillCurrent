@@ -47,10 +47,10 @@ export function RelayField({ className = '' }: { className?: string }) {
           const glow = reduced || dist > radius ? 0 : Math.pow(1 - dist / radius, 1.8)
 
           if (glow > 0.04) {
-            ctx.fillStyle = `rgba(22, 199, 213, ${(0.14 + glow * 0.48).toFixed(3)})`
-            ctx.fillText(glow > 0.42 ? '+' : glyph, x, y)
+            ctx.fillStyle = `rgba(22, 199, 213, ${(0.22 + glow * 0.62).toFixed(3)})`
+            ctx.fillText(glow > 0.4 ? '+' : glyph, x, y)
           } else {
-            ctx.fillStyle = 'rgba(148, 163, 184, 0.14)'
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.22)'
             ctx.fillText(glyph, x, y)
           }
         }
@@ -77,7 +77,8 @@ export function RelayField({ className = '' }: { className?: string }) {
       if (rafId === null) rafId = window.requestAnimationFrame(draw)
     }
 
-    const onPointerLeave = () => {
+    const onPointerLeave = (event: MouseEvent) => {
+      if (event.relatedTarget) return
       pointerX = -999
       pointerY = -999
       if (rafId === null) rafId = window.requestAnimationFrame(draw)
@@ -85,15 +86,14 @@ export function RelayField({ className = '' }: { className?: string }) {
 
     resize()
     window.addEventListener('resize', resize, { passive: true })
-    const parent = canvas.parentElement
-    parent?.addEventListener('pointermove', onPointerMove, { passive: true })
-    parent?.addEventListener('pointerleave', onPointerLeave, { passive: true })
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    document.addEventListener('mouseout', onPointerLeave)
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId)
       window.removeEventListener('resize', resize)
-      parent?.removeEventListener('pointermove', onPointerMove)
-      parent?.removeEventListener('pointerleave', onPointerLeave)
+      window.removeEventListener('pointermove', onPointerMove)
+      document.removeEventListener('mouseout', onPointerLeave)
     }
   }, [])
 

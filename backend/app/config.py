@@ -41,10 +41,19 @@ RATE_LIMIT_LOGIN_WINDOW_SECONDS: int = int(os.getenv("RATE_LIMIT_LOGIN_WINDOW_SE
 RATE_LIMIT_OTP_ATTEMPTS: int = int(os.getenv("RATE_LIMIT_OTP_ATTEMPTS", "5"))
 RATE_LIMIT_OTP_WINDOW_SECONDS: int = int(os.getenv("RATE_LIMIT_OTP_WINDOW_SECONDS", "300"))
 
-# Supabase Auth Email OTP (optional until configured in env vars)
+# Supabase Auth (URL + public publishable key; legacy anon key supported as fallback)
 SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
-SUPABASE_ANON_KEY: str = os.getenv("SUPABASE_ANON_KEY", "").strip()
-SUPABASE_OTP_ENABLED: bool = bool(SUPABASE_URL and SUPABASE_ANON_KEY)
+SUPABASE_PUBLISHABLE_KEY: str = (
+    os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
+    or os.getenv("SUPABASE_ANON_KEY", "").strip()
+)
+# Backwards-compatible alias for existing imports/tests
+SUPABASE_ANON_KEY: str = SUPABASE_PUBLISHABLE_KEY
+if SUPABASE_PUBLISHABLE_KEY.startswith("sb_secret_"):
+    raise RuntimeError(
+        "SUPABASE_PUBLISHABLE_KEY must be a publishable/anon key, never an sb_secret_ key."
+    )
+SUPABASE_OTP_ENABLED: bool = bool(SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY)
 SUPABASE_OTP_REQUIRED: bool = (
     os.getenv("SUPABASE_OTP_REQUIRED", "true" if SUPABASE_OTP_ENABLED else "false").lower() == "true"
     and SUPABASE_OTP_ENABLED

@@ -153,6 +153,25 @@ def test_supabase_otp_registration_and_verification(client, monkeypatch):
     )
     assert blocked.status_code == 403
 
+    # Even a valid JWT for an unverified user is blocked by protected backend routes.
+    unverified_token = jwt.encode(
+        {
+            "sub": str(reg.json()["user"]["id"]),
+            "email": "otp.student@example.com",
+            "role": "student",
+            "type": "access",
+            "token_version": 0,
+            "iat": datetime.now(timezone.utc),
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=30),
+        },
+        config.SECRET_KEY,
+        algorithm=config.JWT_ALGORITHM,
+    )
+    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {unverified_token}"}).status_code == 403
+    assert (
+        client.get("/api/profile/skills", headers={"Authorization": f"Bearer {unverified_token}"}).status_code == 403
+    )
+
     # Wrong OTP is rejected with 401.
     bad_otp = client.post(
         "/api/auth/otp/verify",
@@ -180,35 +199,94 @@ def test_supabase_otp_registration_and_verification(client, monkeypatch):
 
 def test_supabase_client_transport(monkeypatch):
     monkeypatch.setattr(supabase_auth, "SUPABASE_URL", "https://example.supabase.co")
-    monkeypatch.setattr(supabase_auth, "SUPABASE_ANON_KEY", "test-anon-key")
+    monkeypatch.setattr(supabase_auth, "SUPABASE_ANON_KEY", "sb_publishable_test_key")
 
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.headers["apikey"] == "test-anon-key"
+        assert request.headers["apikey"] == "sb_publishable_test_key"
         if request.url.path == "/auth/v1/otp":
             return httpx.Response(200, json={})
         if request.url.path == "/auth/v1/verify":
             return httpx.Response(200, json={"access_token": "sb-token"})
+        if request.url.path == "/auth/v1/user":
+            assert request.headers["authorization"] == "Bearer sb-token"
+            return httpx.Response(
+                200,
+                json={
+                    "id": "uuid-1",
+                    "email": "verified@example.com",
+                    "email_confirmed_at": "2026-12-23T00:00:00Z",
+                    "user_metadata": {"role": "admin", "name": "Verified User"},
+                },
+            )
         return httpx.Response(404, json={"msg": "not found"})
 
     mock_client = httpx.Client(transport=httpx.MockTransport(handler))
     supabase_auth.send_email_otp("user@example.com", client=mock_client)
     result = supabase_auth.verify_email_otp("user@example.com", "123456", client=mock_client)
     assert result["access_token"] == "sb-token"
+    sb_user = supabase_auth.get_supabase_user("sb-token", client=mock_client)
+    assert sb_user["email"] == "verified@example.com"
+
+
+def test_supabase_session_exchange_ignores_user_metadata_role(client, monkeypatch):
+    monkeypatch.setattr(config, "SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setattr(config, "SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test_key")
+    monkeypatch.setattr(config, "SUPABASE_OTP_ENABLED", True)
+    monkeypatch.setattr(config, "SUPABASE_OTP_REQUIRED", True)
+
+    def fake_get_user(token: str) -> dict:
+        if token == "unconfirmed-token-value":
+            return {"email": "pending@example.com", "email_confirmed_at": None}
+        return {
+            "email": "sb.student@example.com",
+            "email_confirmed_at": "2026-12-23T12:00:00Z",
+            "user_metadata": {"role": "admin", "name": "SB Student"},
+        }
+
+    monkeypatch.setattr(auth_router, "get_supabase_user", fake_get_user)
+
+    unconfirmed = client.post("/api/auth/supabase/session", json={"access_token": "unconfirmed-token-value"})
+    assert unconfirmed.status_code == 403
+
+    exchanged = client.post("/api/auth/supabase/session", json={"access_token": "valid-supabase-access-token"})
+    assert exchanged.status_code == 200, exchanged.text
+    body = exchanged.json()
+    assert body["user"]["email"] == "sb.student@example.com"
+    assert body["user"]["role"] == "student"  # Never trusts user_metadata.role
+    assert body["user"]["email_verified"] is True
+    assert exchanged.cookies.get(auth_router.REFRESH_COOKIE_NAME)
+
+    cfg = client.get("/api/auth/config")
+    assert cfg.status_code == 200
+    assert cfg.json()["supabase_url"] == "https://example.supabase.co"
+    assert cfg.json()["supabase_publishable_key"] == "sb_publishable_test_key"
+
+
+def test_supabase_rejects_secret_key(monkeypatch):
+    monkeypatch.setattr(supabase_auth, "SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setattr(supabase_auth, "SUPABASE_ANON_KEY", "sb_secret_should_never_be_used")
+    with pytest.raises(supabase_auth.SupabaseAuthError):
+        supabase_auth.get_supabase_user("some-token-value")
 
 
 def test_token_revoked_after_password_change(client):
-    login = client.post(
-        "/api/auth/login",
-        json={"email": "demo@skillcurrent.dev", "password": "DemoTest123"},
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Password Tester",
+            "email": "pwchange.user@example.com",
+            "password": "OldPassword123",
+            "experience_level": "entry",
+        },
     )
-    assert login.status_code == 200
-    token = login.json()["access_token"]
-    refresh_cookie = login.cookies.get(auth_router.REFRESH_COOKIE_NAME)
+    assert reg.status_code == 201, reg.text
+    token = reg.json()["access_token"]
+    refresh_cookie = reg.cookies.get(auth_router.REFRESH_COOKIE_NAME)
     headers = {"Authorization": f"Bearer {token}"}
 
     response = client.post(
         "/api/auth/password",
-        json={"current_password": "DemoTest123", "new_password": "NewPass1234"},
+        json={"current_password": "OldPassword123", "new_password": "NewPass1234"},
         headers=headers,
     )
     assert response.status_code == 200

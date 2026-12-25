@@ -52,10 +52,11 @@ def public_stats(db: Session = Depends(get_db)):
     Returns the same counts as dataset_summary, plus a compact set of rows
     the landing page uses directly, so no figure is invented on the client.
     """
-    summary = engine.dataset_summary(db)
-    demand = engine.demand_rows(db, limit=5)
-    emerging = engine.emerging_skills(db)
-    breakdown = engine.demand_breakdown(db)
+    frames = engine.load_frames(db)
+    summary = engine.dataset_summary(db, _frames=frames)
+    demand = engine.demand_rows(db, limit=5, _frames=frames)
+    emerging = engine.emerging_skills(db, _frames=frames)
+    breakdown = engine.demand_breakdown(db, _frames=frames)
     return {
         "summary": summary,
         "top_skills": [

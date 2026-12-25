@@ -1,6 +1,7 @@
 """Authentication and profile endpoints."""
 from __future__ import annotations
 
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -21,6 +22,7 @@ from ..schemas import (
     PasswordChange,
     ProfileUpdate,
     RegisterRequest,
+    SupabaseSessionRequest,
     TokenOut,
     UserOut,
     UserSkillIn,
@@ -34,7 +36,12 @@ from ..security import (
     password_problems,
     verify_password,
 )
-from ..services.supabase_auth import SupabaseAuthError, send_email_otp, verify_email_otp
+from ..services.supabase_auth import (
+    SupabaseAuthError,
+    get_supabase_user,
+    send_email_otp,
+    verify_email_otp,
+)
 
 router = APIRouter(tags=["auth"])
 
@@ -90,12 +97,70 @@ def _is_expired(dt: datetime) -> bool:
 
 @router.get("/auth/config", response_model=AuthConfigOut)
 def auth_config() -> AuthConfigOut:
-    """Expose non-secret auth capabilities for the sign-in / sign-up UI."""
+    """Expose non-secret auth capabilities and public publishable key for the UI."""
     return AuthConfigOut(
         otp_enabled=config.SUPABASE_OTP_ENABLED,
         otp_required=config.SUPABASE_OTP_REQUIRED,
         provider="supabase" if config.SUPABASE_OTP_ENABLED else None,
+        supabase_url=config.SUPABASE_URL or None,
+        supabase_publishable_key=config.SUPABASE_PUBLISHABLE_KEY or None,
     )
+
+
+@router.post("/auth/supabase/session", response_model=TokenOut)
+def exchange_supabase_session(
+    request: Request,
+    response: Response,
+    payload: SupabaseSessionRequest,
+    db: Session = Depends(get_db),
+) -> TokenOut:
+    """Verify a Supabase Auth session server-side and issue a SkillCurrent session."""
+    login_limiter.check_limit(request)
+    if not config.SUPABASE_OTP_ENABLED:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase Auth is not configured on this server.",
+        )
+    try:
+        sb_user = get_supabase_user(payload.access_token)
+    except SupabaseAuthError as exc:
+        if exc.status_code == 401:
+            login_limiter.record(request)
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+    login_limiter.reset(request)
+    email = str(sb_user["email"]).strip().lower()
+    email_confirmed = bool(sb_user.get("email_confirmed_at"))
+    if config.SUPABASE_OTP_REQUIRED and not email_confirmed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please verify your email with the OTP code before signing in.",
+        )
+
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        # Never read authorization roles from Supabase user_metadata (it is user-editable).
+        meta = sb_user.get("user_metadata") if isinstance(sb_user.get("user_metadata"), dict) else {}
+        raw_name = (payload.name or meta.get("name") or email.split("@")[0]).strip()
+        exp = payload.experience_level if payload.experience_level in {"intern", "entry", "mid", "senior", "lead"} else "entry"
+        user = User(
+            name=raw_name[:120] or "Student",
+            email=email,
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+            role="student",
+            email_verified=email_confirmed,
+            experience_level=exp,
+            preferred_role=payload.preferred_role,
+            preferred_location=payload.preferred_location,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    elif email_confirmed and not user.email_verified:
+        user.email_verified = True
+        db.add(user)
+
+    return _issue_session(db, response, user)
 
 
 @router.get("/auth/register-options")
@@ -203,6 +268,14 @@ def refresh_session(
         db.commit()
         _clear_refresh_cookie(response)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    if config.SUPABASE_OTP_ENABLED and config.SUPABASE_OTP_REQUIRED and not user.email_verified:
+        record.revoked = True
+        db.commit()
+        _clear_refresh_cookie(response)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please verify your email with the OTP code before signing in.",
+        )
 
     record.revoked = True
     return _issue_session(db, response, user)

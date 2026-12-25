@@ -26,6 +26,10 @@ os.environ["ADMIN_EMAIL"] = "admin@skillcurrent.dev"
 os.environ["ADMIN_PASSWORD"] = "AdminTest123"
 os.environ["DEMO_EMAIL"] = "demo@skillcurrent.dev"
 os.environ["DEMO_PASSWORD"] = "DemoTest123"
+os.environ["SUPABASE_URL"] = ""
+os.environ["SUPABASE_PUBLISHABLE_KEY"] = ""
+os.environ["SUPABASE_ANON_KEY"] = ""
+os.environ["SUPABASE_OTP_REQUIRED"] = "false"
 
 from fastapi.testclient import TestClient  # noqa: E402
 

@@ -23,6 +23,8 @@ export function AuthShell({
 }) {
   const location = useLocation()
   const isLogin = location.pathname === '/login'
+  const isRegister = location.pathname === '/register'
+  const showTabs = isLogin || isRegister
 
   return (
     <div className="min-h-screen bg-[#07111F] text-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
@@ -55,34 +57,35 @@ export function AuthShell({
         </header>
 
         <main className="relative z-10 mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-8 sm:py-10">
-          {/* Interactive AuthTabs switcher */}
-          <nav
-            aria-label="Authentication mode"
-            className="mb-7 grid grid-cols-2 rounded-xl border border-white/[0.08] bg-[#0B1426] p-1"
-          >
-            <Link
-              to="/login"
-              className={`rounded-lg py-2 text-center text-[13px] font-semibold transition-all duration-200 ${
-                isLogin
-                  ? 'bg-[#122238] text-white shadow-[0_1px_0_rgba(255,255,255,0.1)_inset,0_6px_16px_-8px_rgba(0,0,0,0.65)] ring-1 ring-[#16C7D5]/30'
-                  : 'text-[#94A3B8] hover:text-white'
-              }`}
-              aria-current={isLogin ? 'page' : undefined}
+          {showTabs && (
+            <nav
+              aria-label="Authentication mode"
+              className="mb-7 grid grid-cols-2 rounded-xl border border-white/[0.08] bg-[#0B1426] p-1"
             >
-              Sign in
-            </Link>
-            <Link
-              to="/register"
-              className={`rounded-lg py-2 text-center text-[13px] font-semibold transition-all duration-200 ${
-                !isLogin
-                  ? 'bg-[#122238] text-white shadow-[0_1px_0_rgba(255,255,255,0.1)_inset,0_6px_16px_-8px_rgba(0,0,0,0.65)] ring-1 ring-[#16C7D5]/30'
-                  : 'text-[#94A3B8] hover:text-white'
-              }`}
-              aria-current={!isLogin ? 'page' : undefined}
-            >
-              Create account
-            </Link>
-          </nav>
+              <Link
+                to="/login"
+                className={`rounded-lg py-2 text-center text-[13px] font-semibold transition-all duration-200 ${
+                  isLogin
+                    ? 'bg-[#122238] text-white shadow-[0_1px_0_rgba(255,255,255,0.1)_inset,0_6px_16px_-8px_rgba(0,0,0,0.65)] ring-1 ring-[#16C7D5]/30'
+                    : 'text-[#94A3B8] hover:text-white'
+                }`}
+                aria-current={isLogin ? 'page' : undefined}
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/register"
+                className={`rounded-lg py-2 text-center text-[13px] font-semibold transition-all duration-200 ${
+                  isRegister
+                    ? 'bg-[#122238] text-white shadow-[0_1px_0_rgba(255,255,255,0.1)_inset,0_6px_16px_-8px_rgba(0,0,0,0.65)] ring-1 ring-[#16C7D5]/30'
+                    : 'text-[#94A3B8] hover:text-white'
+                }`}
+                aria-current={isRegister ? 'page' : undefined}
+              >
+                Create account
+              </Link>
+            </nav>
+          )}
 
           <div className="animate-in">
             <h1 className="ts-title text-[28px] leading-[1.14] tracking-[-0.025em] text-white sm:text-[31px]">

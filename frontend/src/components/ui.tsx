@@ -150,7 +150,7 @@ export function Ring({
   value,
   size = 88,
   stroke = 7,
-  tone = '#0B6B6B',
+  tone = 'var(--accent)',
   label,
   caption,
 }: {
@@ -168,7 +168,7 @@ export function Ring({
     <div className="inline-flex flex-col items-center">
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#E6EAEE" strokeWidth={stroke} />
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--line)" strokeWidth={stroke} />
           <circle
             cx={size / 2}
             cy={size / 2}

@@ -90,7 +90,23 @@ function parseJsonSafe(text: string): unknown {
   }
 }
 
-export async function api<T>(path: string, options: RequestInit = {}, _retried = false): Promise<T> {
+const TRANSIENT_STATUSES = new Set([502, 503, 504])
+const GET_RETRY_DELAYS_MS = [600, 1800, 4000]
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms)
+  })
+}
+
+export async function api<T>(
+  path: string,
+  options: RequestInit = {},
+  _retried = false,
+  _attempt = 0,
+): Promise<T> {
+  const method = (options.method ?? 'GET').toUpperCase()
+  const isSafeGet = method === 'GET' || method === 'HEAD'
   const headers = new Headers(options.headers)
   const token = getToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
@@ -106,7 +122,16 @@ export async function api<T>(path: string, options: RequestInit = {}, _retried =
       credentials: 'same-origin',
     })
   } catch {
+    if (isSafeGet && _attempt < GET_RETRY_DELAYS_MS.length) {
+      await sleep(GET_RETRY_DELAYS_MS[_attempt])
+      return api<T>(path, options, _retried, _attempt + 1)
+    }
     throw new ApiError('Unable to reach the server. Please check your connection and try again.', 0)
+  }
+
+  if (isSafeGet && TRANSIENT_STATUSES.has(response.status) && _attempt < GET_RETRY_DELAYS_MS.length) {
+    await sleep(GET_RETRY_DELAYS_MS[_attempt])
+    return api<T>(path, options, _retried, _attempt + 1)
   }
 
   const canRefresh = !_retried && !NO_REFRESH_PREFIXES.some((prefix) => path.startsWith(prefix))
