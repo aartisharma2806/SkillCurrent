@@ -3,11 +3,15 @@ import type { ReactNode } from 'react'
 import {
   ApiError,
   get,
+  getCachedUser,
   getToken,
   post,
   refreshAccessToken,
+  setCachedUser,
+  setSupabaseRecoveryHandler,
   setToken,
   setUnauthorizedHandler,
+  type RefreshResult,
 } from './api'
 import { friendlyOtpError } from './emailMask'
 import { getSupabaseClient, resolveSupabaseErrorMessage } from './supabase'
@@ -44,6 +48,7 @@ type PendingProfile = {
 type AuthState = {
   user: User | null
   loading: boolean
+  sessionExpired: boolean
   authConfig: AuthConfig
   login: (email: string, password: string) => Promise<void>
   register: (payload: Record<string, unknown>) => Promise<RegisterResult>
@@ -127,16 +132,25 @@ export function setResetEmail(email: string | null) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUserState] = useState<User | null>(() => (getToken() ? getCachedUser<User>() : null))
   const [loading, setLoading] = useState(true)
+  const [sessionExpired, setSessionExpired] = useState(false)
   const [authConfig, setAuthConfig] = useState<AuthConfig>({
     otp_enabled: false,
     otp_required: false,
     provider: null,
   })
   const timerRef = useRef<number | null>(null)
+  const userRef = useRef<User | null>(user)
   const configRef = useRef<AuthConfig>(authConfig)
   configRef.current = authConfig
+  userRef.current = user
+
+  const setUser = useCallback((next: User | null) => {
+    setUserState(next)
+    setCachedUser(next)
+    if (next) setSessionExpired(false)
+  }, [])
 
   const clearRefreshTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -145,25 +159,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const scheduleProactiveRefresh = useCallback(() => {
-    clearRefreshTimer()
-    const expMs = readJwtExpiryMs(getToken())
-    if (!expMs) return
-    const delayMs = Math.max(30_000, expMs - Date.now() - 120_000)
-    timerRef.current = window.setTimeout(() => {
-      void refreshAccessToken().then((ok) => {
-        if (ok) scheduleProactiveRefresh()
-      })
-    }, delayMs)
-  }, [clearRefreshTimer])
+  const scheduleProactiveRefresh = useCallback(
+    (overrideDelayMs?: number) => {
+      clearRefreshTimer()
+      const expMs = readJwtExpiryMs(getToken())
+      if (!expMs && overrideDelayMs === undefined) return
+      const delayMs =
+        overrideDelayMs ?? Math.max(30_000, (expMs as number) - Date.now() - 120_000)
+      timerRef.current = window.setTimeout(() => {
+        void refreshAccessToken().then((result) => {
+          if (result === 'ok') {
+            scheduleProactiveRefresh()
+          } else if (result === 'transient') {
+            // Transient outage / offline — keep session alive and retry automatically.
+            scheduleProactiveRefresh(30_000)
+          } else {
+            // Genuinely expired or revoked session.
+            clearRefreshTimer()
+            if (userRef.current) setSessionExpired(true)
+            setToken(null)
+            setUser(null)
+          }
+        })
+      }, delayMs)
+    },
+    [clearRefreshTimer, setUser],
+  )
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
       clearRefreshTimer()
+      if (userRef.current || getCachedUser<User>()) {
+        setSessionExpired(true)
+      }
       setUser(null)
     })
     return () => setUnauthorizedHandler(null)
-  }, [clearRefreshTimer])
+  }, [clearRefreshTimer, setUser])
 
   const loadConfig = useCallback(async (): Promise<AuthConfig> => {
     try {
@@ -191,14 +223,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       scheduleProactiveRefresh()
       return response
     },
-    [scheduleProactiveRefresh],
+    [scheduleProactiveRefresh, setUser],
   )
+
+  useEffect(() => {
+    const recoverFromSupabase = async (): Promise<RefreshResult> => {
+      const sb = getSupabaseClient(configRef.current)
+      if (!sb) return 'unauthorized'
+      try {
+        const { data, error } = await sb.auth.getSession()
+        if (error) return 'transient'
+        if (!data.session?.access_token) return 'unauthorized'
+        await exchangeSupabaseToken(data.session.access_token)
+        return 'ok'
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          return 'unauthorized'
+        }
+        return 'transient'
+      }
+    }
+    setSupabaseRecoveryHandler(recoverFromSupabase)
+    return () => setSupabaseRecoveryHandler(null)
+  }, [exchangeSupabaseToken])
 
   const refresh = useCallback(async () => {
     const token = getToken()
+    const cached = getCachedUser<User>()
     if (!token) {
       const restored = await refreshAccessToken()
-      if (!restored) {
+      if (restored === 'transient') {
+        // Temporary network/server failure — keep cached profile visible and retry in 15s.
+        if (cached) setUserState(cached)
+        scheduleProactiveRefresh(15_000)
+        setLoading(false)
+        return
+      }
+      if (restored !== 'ok') {
         const cfg = await loadConfig()
         const sb = getSupabaseClient(cfg)
         if (sb) {
@@ -209,10 +270,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setLoading(false)
               return
             }
-          } catch {
-            // Fall through to signed-out state if exchange fails.
+          } catch (err) {
+            if (!(err instanceof ApiError) || err.status >= 500 || err.status === 0) {
+              if (cached) setUserState(cached)
+              scheduleProactiveRefresh(15_000)
+              setLoading(false)
+              return
+            }
           }
         }
+        if (cached) setSessionExpired(true)
         setUser(null)
         setLoading(false)
         return
@@ -223,37 +290,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(me)
       scheduleProactiveRefresh()
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        if (cached || userRef.current) setSessionExpired(true)
         setToken(null)
         clearRefreshTimer()
         setUser(null)
-      } else if (err instanceof ApiError && err.status === 403) {
-        // Unverified account — block access to protected routes.
-        setToken(null)
-        clearRefreshTimer()
-        setUser(null)
+      } else {
+        // Transient server or network error — preserve existing session & retry soon.
+        if (cached) setUserState(cached)
+        scheduleProactiveRefresh(20_000)
       }
     } finally {
       setLoading(false)
     }
-  }, [clearRefreshTimer, exchangeSupabaseToken, loadConfig, scheduleProactiveRefresh])
+  }, [clearRefreshTimer, exchangeSupabaseToken, loadConfig, scheduleProactiveRefresh, setUser])
 
   useEffect(() => {
     void refresh()
   }, [refresh])
 
   useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState !== 'visible' || !getToken()) return
+    const checkAndRefresh = () => {
+      if (!getToken() && !getCachedUser<User>()) return
       const expMs = readJwtExpiryMs(getToken())
-      if (expMs && expMs - Date.now() < 180_000) {
-        void refreshAccessToken().then((ok) => {
-          if (ok) scheduleProactiveRefresh()
+      if (!expMs || expMs - Date.now() < 180_000) {
+        void refreshAccessToken().then((result) => {
+          if (result === 'ok') scheduleProactiveRefresh()
+          else if (result === 'transient') scheduleProactiveRefresh(30_000)
         })
       }
     }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') checkAndRefresh()
+    }
+    window.addEventListener('online', checkAndRefresh)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
+      window.removeEventListener('online', checkAndRefresh)
       document.removeEventListener('visibilitychange', onVisible)
       clearRefreshTimer()
     }
@@ -540,19 +613,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearRefreshTimer()
     savePendingProfile(null)
     setPendingEmail(null)
+    setSessionExpired(false)
     const sb = getSupabaseClient(configRef.current)
     const sbSignOut = sb ? sb.auth.signOut().catch(() => undefined) : Promise.resolve()
     void Promise.all([sbSignOut, post('/auth/logout').catch(() => undefined)]).finally(() => {
       setToken(null)
       setUser(null)
-      location.assign('/')
+      window.location.replace('/')
     })
-  }, [clearRefreshTimer])
+  }, [clearRefreshTimer, setUser])
 
   const value = useMemo(
     () => ({
       user,
       loading,
+      sessionExpired,
       authConfig,
       login,
       register,
@@ -570,6 +645,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       user,
       loading,
+      sessionExpired,
       authConfig,
       login,
       register,
@@ -582,6 +658,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hasRecoverySession,
       logout,
       refresh,
+      setUser,
     ],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

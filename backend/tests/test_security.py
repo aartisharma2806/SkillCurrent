@@ -103,6 +103,33 @@ def test_refresh_rotation_expired_access_and_logout(client):
     assert after_logout.status_code == 401
 
 
+def test_refresh_cookie_long_lived_and_multi_rotation(client):
+    assert config.REFRESH_TOKEN_DAYS >= 365
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Long Session Tester",
+            "email": "longsession.user@example.com",
+            "password": "Password123",
+            "experience_level": "entry",
+        },
+    )
+    assert reg.status_code == 201, reg.text
+    set_cookie_hdr = reg.headers.get("set-cookie", "")
+    assert f"Max-Age={config.REFRESH_TOKEN_DAYS * 86400}" in set_cookie_hdr
+
+    active_cookie = reg.cookies.get(auth_router.REFRESH_COOKIE_NAME)
+    assert active_cookie
+    for _ in range(4):
+        step = client.post("/api/auth/refresh", cookies={auth_router.REFRESH_COOKIE_NAME: active_cookie})
+        assert step.status_code == 200, step.text
+        next_cookie = step.cookies.get(auth_router.REFRESH_COOKIE_NAME)
+        assert next_cookie and next_cookie != active_cookie
+        active_cookie = next_cookie
+        me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {step.json()['access_token']}"})
+        assert me.status_code == 200
+
+
 def test_auth_config_and_unconfigured_otp(client):
     cfg = client.get("/api/auth/config")
     assert cfg.status_code == 200

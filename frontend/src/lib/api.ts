@@ -1,4 +1,7 @@
 export const TOKEN_KEY = 'skillcurrent.token'
+export const USER_CACHE_KEY = 'skillcurrent.user'
+
+export type RefreshResult = 'ok' | 'unauthorized' | 'transient'
 
 export class ApiError extends Error {
   status: number
@@ -9,19 +12,52 @@ export class ApiError extends Error {
 }
 
 export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY)
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
 }
 
 export function setToken(token: string | null) {
-  if (token) localStorage.setItem(TOKEN_KEY, token)
-  else localStorage.removeItem(TOKEN_KEY)
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Ignore storage errors in restricted browsing modes.
+  }
+}
+
+export function getCachedUser<T>(): T | null {
+  try {
+    const raw = localStorage.getItem(USER_CACHE_KEY)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch {
+    return null
+  }
+}
+
+export function setCachedUser(user: unknown | null) {
+  try {
+    if (user) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user))
+    else localStorage.removeItem(USER_CACHE_KEY)
+  } catch {
+    // Ignore storage errors.
+  }
 }
 
 type UnauthorizedHandler = () => void
+type RecoveryHandler = () => Promise<RefreshResult>
+
 let unauthorizedHandler: UnauthorizedHandler | null = null
+let recoveryHandler: RecoveryHandler | null = null
 
 export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
   unauthorizedHandler = handler
+}
+
+export function setSupabaseRecoveryHandler(handler: RecoveryHandler | null) {
+  recoveryHandler = handler
 }
 
 const NO_REFRESH_PREFIXES = [
@@ -31,32 +67,64 @@ const NO_REFRESH_PREFIXES = [
   '/auth/logout',
   '/auth/otp/',
   '/auth/config',
+  '/auth/supabase/session',
 ]
 
-let refreshPromise: Promise<boolean> | null = null
+let refreshPromise: Promise<RefreshResult> | null = null
+
+async function executeRefreshRequest(tokenBefore: string | null): Promise<RefreshResult> {
+  // Another tab may have already rotated the cookie and written a fresh access token while we waited for the lock.
+  const current = getToken()
+  if (current && current !== tokenBefore) {
+    return 'ok'
+  }
+  try {
+    const response = await fetch('/api/auth/refresh', {
+      method: 'POST',
+      credentials: 'same-origin',
+    })
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        if (recoveryHandler) {
+          const recovered = await recoveryHandler()
+          if (recovered !== 'unauthorized') {
+            return recovered
+          }
+        }
+        setToken(null)
+        return 'unauthorized'
+      }
+      // 500, 502, 503, 504 etc. are transient server errors — keep the existing session intact.
+      return 'transient'
+    }
+    const text = await response.text()
+    const data = parseJsonSafe(text) as { access_token?: string } | null
+    if (!data?.access_token) {
+      return 'transient'
+    }
+    setToken(data.access_token)
+    return 'ok'
+  } catch {
+    // Network drop / offline — do not clear tokens or log the user out.
+    return 'transient'
+  }
+}
 
 /**
- * Deduplicated refresh request using the HttpOnly refresh cookie.
- * Concurrent 401 responses await the same rotation promise.
+ * Single-flight refresh using the HttpOnly refresh cookie.
+ * Serializes concurrent calls in-tab and (where supported) across browser tabs via Web Locks
+ * so simultaneous requests cannot invalidate a rotating refresh cookie.
  */
-export async function refreshAccessToken(): Promise<boolean> {
+export async function refreshAccessToken(): Promise<RefreshResult> {
   if (refreshPromise) return refreshPromise
+  const tokenBefore = getToken()
   refreshPromise = (async () => {
     try {
-      const response = await fetch('/api/auth/refresh', {
-        method: 'POST',
-        credentials: 'same-origin',
-      })
-      if (!response.ok) {
-        if (response.status === 401) setToken(null)
-        return false
+      const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined
+      if (locks?.request) {
+        return await locks.request('skillcurrent-auth-refresh', () => executeRefreshRequest(tokenBefore))
       }
-      const data = (await response.json()) as { access_token?: string }
-      if (!data.access_token) return false
-      setToken(data.access_token)
-      return true
-    } catch {
-      return false
+      return await executeRefreshRequest(tokenBefore)
     } finally {
       refreshPromise = null
     }
@@ -134,17 +202,25 @@ export async function api<T>(
     return api<T>(path, options, _retried, _attempt + 1)
   }
 
-  const canRefresh = !_retried && !NO_REFRESH_PREFIXES.some((prefix) => path.startsWith(prefix))
-  if (response.status === 401 && canRefresh) {
-    const refreshed = await refreshAccessToken()
-    if (refreshed) {
-      return api<T>(path, options, true)
+  const isAuthBypass = NO_REFRESH_PREFIXES.some((prefix) => path.startsWith(prefix))
+  if (response.status === 401 && !isAuthBypass) {
+    if (!_retried) {
+      const refreshStatus = await refreshAccessToken()
+      if (refreshStatus === 'ok') {
+        return api<T>(path, options, true)
+      }
+      if (refreshStatus === 'transient') {
+        // Temporary network/server failure during refresh — preserve the session and report retryable error.
+        throw new ApiError('Temporarily unable to verify your session. Please try again in a moment.', 503)
+      }
+      setToken(null)
+      setCachedUser(null)
+      unauthorizedHandler?.()
+    } else {
+      setToken(null)
+      setCachedUser(null)
+      unauthorizedHandler?.()
     }
-    setToken(null)
-    unauthorizedHandler?.()
-  } else if (response.status === 401 && !NO_REFRESH_PREFIXES.some((prefix) => path.startsWith(prefix))) {
-    setToken(null)
-    unauthorizedHandler?.()
   }
 
   if (response.status === 204) return undefined as T

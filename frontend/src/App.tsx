@@ -23,7 +23,7 @@ import DataSources from './pages/DataSources'
 import SettingsPage from './pages/Settings'
 
 function Protected({ children }: { children: JSX.Element }) {
-  const { user, loading, authConfig } = useAuth()
+  const { user, loading, sessionExpired, authConfig } = useAuth()
   const location = useLocation()
   if (loading) {
     return (
@@ -32,7 +32,10 @@ function Protected({ children }: { children: JSX.Element }) {
       </div>
     )
   }
-  if (!user) return <Navigate to="/login" state={{ from: location }} replace />
+  if (!user) {
+    if (sessionExpired) return <Navigate to="/" replace />
+    return <Navigate to="/login" state={{ from: location }} replace />
+  }
   if (authConfig.otp_required && user.email_verified === false) {
     return <Navigate to="/verify-email" state={{ email: user.email, from: location }} replace />
   }

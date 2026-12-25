@@ -19,7 +19,8 @@ DATABASE_URL: str = os.getenv("DATABASE_URL", DEFAULT_SQLITE)
 SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-secret-change-me-in-production")
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES: int = int(os.getenv("ACCESS_TOKEN_MINUTES", "60"))
-REFRESH_TOKEN_DAYS: int = int(os.getenv("REFRESH_TOKEN_DAYS", "14"))
+# Sliding refresh-session lifetime: rotated on every refresh so active users remain signed in indefinitely.
+REFRESH_TOKEN_DAYS: int = int(os.getenv("REFRESH_TOKEN_DAYS", "365"))
 
 _DEFAULT_CORS = "http://127.0.0.1:5173,http://localhost:5173"
 CORS_ORIGINS: list[str] = [
