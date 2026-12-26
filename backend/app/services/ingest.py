@@ -33,32 +33,64 @@ def content_hash(title: str, company: str | None, description: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def ensure_taxonomy(db: Session) -> int:
-    """Insert or update the curated skill catalogue and its aliases."""
-    existing = {s.canonical_name: s for s in db.scalars(select(Skill)).all()}
-    created = 0
+def expected_taxonomy_counts() -> tuple[int, int]:
+    """Return (expected_skills, expected_unique_aliases) for the curated taxonomy."""
+    canonical_lower = {spec.name.lower() for spec in SKILLS}
+    seen_aliases: set[str] = set()
     for spec in SKILLS:
-        skill = existing.get(spec.name)
-        if skill is None:
-            skill = Skill(canonical_name=spec.name, category=spec.category, difficulty=spec.difficulty)
-            db.add(skill)
-            db.flush()
-            existing[spec.name] = skill
-            created += 1
-        else:
-            skill.category = spec.category
-            skill.difficulty = spec.difficulty
-        current_aliases = {a.alias for a in db.scalars(select(SkillAlias).where(SkillAlias.skill_id == skill.id)).all()}
         for alias in sorted({*spec.aliases, *spec.weak}):
             lowered = alias.lower()
-            if lowered in current_aliases or lowered == spec.name.lower():
+            if lowered == spec.name.lower() or lowered in seen_aliases:
                 continue
-            taken = db.scalar(select(SkillAlias).where(SkillAlias.alias == lowered))
-            if taken is not None:
+            # Keep semantics identical to ensure_taxonomy (existing alias set skips duplicates).
+            seen_aliases.add(lowered)
+    _ = canonical_lower
+    return len(SKILLS), len(seen_aliases)
+
+
+def ensure_taxonomy(db: Session) -> int:
+    """Insert or update the curated skill catalogue and its aliases in bulk.
+
+    Preserves all existing skills and aliases. Uses at most two SELECT queries
+    and batched inserts instead of per-skill/per-alias round-trips so cold starts
+    against remote PostgreSQL remain fast and concurrency-safe.
+    """
+    existing_skills = {s.canonical_name: s for s in db.scalars(select(Skill)).all()}
+    new_skills: list[Skill] = []
+    updated = False
+
+    for spec in SKILLS:
+        skill = existing_skills.get(spec.name)
+        if skill is None:
+            skill = Skill(canonical_name=spec.name, category=spec.category, difficulty=spec.difficulty)
+            existing_skills[spec.name] = skill
+            new_skills.append(skill)
+        elif skill.category != spec.category or skill.difficulty != spec.difficulty:
+            skill.category = spec.category
+            skill.difficulty = spec.difficulty
+            updated = True
+
+    if new_skills:
+        db.add_all(new_skills)
+        db.flush()
+
+    existing_aliases = set(db.scalars(select(SkillAlias.alias)).all())
+    new_aliases: list[SkillAlias] = []
+    for spec in SKILLS:
+        skill = existing_skills[spec.name]
+        for alias in sorted({*spec.aliases, *spec.weak}):
+            lowered = alias.lower()
+            if lowered == spec.name.lower() or lowered in existing_aliases:
                 continue
-            db.add(SkillAlias(skill_id=skill.id, alias=lowered))
-    db.commit()
-    return created
+            existing_aliases.add(lowered)
+            new_aliases.append(SkillAlias(skill_id=skill.id, alias=lowered))
+
+    if new_aliases:
+        db.add_all(new_aliases)
+
+    if new_skills or new_aliases or updated:
+        db.commit()
+    return len(new_skills)
 
 
 def get_or_create_source(db: Session, name: str, source_type: str, data_kind: str,
