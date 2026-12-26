@@ -19,12 +19,18 @@ export function getToken(): string | null {
   }
 }
 
+let authGeneration = 0
+
 export function setToken(token: string | null) {
+  const prev = getToken()
   try {
     if (token) localStorage.setItem(TOKEN_KEY, token)
     else localStorage.removeItem(TOKEN_KEY)
   } catch {
     // Ignore storage errors in restricted browsing modes.
+  }
+  if (prev !== token) {
+    authGeneration += 1
   }
 }
 
@@ -72,24 +78,32 @@ const NO_REFRESH_PREFIXES = [
 
 let refreshPromise: Promise<RefreshResult> | null = null
 
-async function executeRefreshRequest(tokenBefore: string | null): Promise<RefreshResult> {
-  // Another tab may have already rotated the cookie and written a fresh access token while we waited for the lock.
+async function executeRefreshRequest(sentToken?: string | null): Promise<RefreshResult> {
+  // Another tab or call may have already rotated the cookie and written a fresh access token while we waited for the lock.
   const current = getToken()
-  if (current && current !== tokenBefore) {
+  if (sentToken !== undefined && current && current !== sentToken) {
     return 'ok'
   }
+  const generationAtStart = authGeneration
   try {
     const response = await fetch('/api/auth/refresh', {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
     })
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
+        // Never overwrite a newer login or logout that finished while this refresh was in flight.
+        if (authGeneration !== generationAtStart) {
+          return getToken() ? 'ok' : 'unauthorized'
+        }
         if (recoveryHandler) {
           const recovered = await recoveryHandler()
           if (recovered !== 'unauthorized') {
             return recovered
           }
+        }
+        if (authGeneration !== generationAtStart) {
+          return getToken() ? 'ok' : 'unauthorized'
         }
         setToken(null)
         return 'unauthorized'
@@ -101,6 +115,10 @@ async function executeRefreshRequest(tokenBefore: string | null): Promise<Refres
     const data = parseJsonSafe(text) as { access_token?: string } | null
     if (!data?.access_token) {
       return 'transient'
+    }
+    // If the user logged out or logged in again while this refresh was in flight, do not clobber the newer state.
+    if (authGeneration !== generationAtStart) {
+      return getToken() ? 'ok' : 'unauthorized'
     }
     setToken(data.access_token)
     return 'ok'
@@ -115,16 +133,21 @@ async function executeRefreshRequest(tokenBefore: string | null): Promise<Refres
  * Serializes concurrent calls in-tab and (where supported) across browser tabs via Web Locks
  * so simultaneous requests cannot invalidate a rotating refresh cookie.
  */
-export async function refreshAccessToken(): Promise<RefreshResult> {
+export async function refreshAccessToken(sentToken?: string | null): Promise<RefreshResult> {
+  if (sentToken !== undefined) {
+    const latest = getToken()
+    if (latest && latest !== sentToken) {
+      return 'ok'
+    }
+  }
   if (refreshPromise) return refreshPromise
-  const tokenBefore = getToken()
   refreshPromise = (async () => {
     try {
       const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined
       if (locks?.request) {
-        return await locks.request('skillcurrent-auth-refresh', () => executeRefreshRequest(tokenBefore))
+        return await locks.request('skillcurrent-auth-refresh', () => executeRefreshRequest(sentToken))
       }
-      return await executeRefreshRequest(tokenBefore)
+      return await executeRefreshRequest(sentToken)
     } finally {
       refreshPromise = null
     }
@@ -187,7 +210,7 @@ export async function api<T>(
     response = await fetch(`/api${path}`, {
       ...options,
       headers,
-      credentials: 'same-origin',
+      credentials: 'include',
     })
   } catch {
     if (isSafeGet && _attempt < GET_RETRY_DELAYS_MS.length) {
@@ -205,7 +228,7 @@ export async function api<T>(
   const isAuthBypass = NO_REFRESH_PREFIXES.some((prefix) => path.startsWith(prefix))
   if (response.status === 401 && !isAuthBypass) {
     if (!_retried) {
-      const refreshStatus = await refreshAccessToken()
+      const refreshStatus = await refreshAccessToken(token)
       if (refreshStatus === 'ok') {
         return api<T>(path, options, true)
       }
@@ -213,13 +236,19 @@ export async function api<T>(
         // Temporary network/server failure during refresh — preserve the session and report retryable error.
         throw new ApiError('Temporarily unable to verify your session. Please try again in a moment.', 503)
       }
-      setToken(null)
-      setCachedUser(null)
-      unauthorizedHandler?.()
+      const latest = getToken()
+      if (!latest || latest === token) {
+        setToken(null)
+        setCachedUser(null)
+        unauthorizedHandler?.()
+      }
     } else {
-      setToken(null)
-      setCachedUser(null)
-      unauthorizedHandler?.()
+      const latest = getToken()
+      if (!latest || latest === token) {
+        setToken(null)
+        setCachedUser(null)
+        unauthorizedHandler?.()
+      }
     }
   }
 

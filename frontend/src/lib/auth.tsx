@@ -11,6 +11,7 @@ import {
   setSupabaseRecoveryHandler,
   setToken,
   setUnauthorizedHandler,
+  TOKEN_KEY,
   type RefreshResult,
 } from './api'
 import {
@@ -218,7 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = getToken()
     const cached = getCachedUser<User>()
     if (!token) {
-      const restored = await refreshAccessToken()
+      const restored = await refreshAccessToken(null)
       logAuthEvent('session_restore_refresh', { result: restored })
       if (restored === 'transient') {
         // Temporary network/server failure — keep cached profile visible and back off smoothly.
@@ -279,15 +280,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const checkAndRefresh = () => {
-      if (!getToken() && !getCachedUser<User>()) return
-      const expMs = readJwtExpiryMs(getToken())
+      const activeToken = getToken()
+      if (!activeToken && !getCachedUser<User>()) return
+      const expMs = readJwtExpiryMs(activeToken)
       if (!expMs || expMs - Date.now() < 180_000) {
-        void refreshAccessToken().then((result) => {
+        void refreshAccessToken(activeToken).then((result) => {
           if (result === 'ok') {
             transientAttemptRef.current = 0
             scheduleProactiveRefresh()
           } else if (result === 'transient') {
             scheduleProactiveRefresh(nextTransientDelay())
+          } else {
+            logAuthEvent('session_invalidated', { reason: 'visibility_refresh_unauthorized' })
+            clearRefreshTimer()
+            if (userRef.current || getCachedUser<User>()) setSessionExpired(true)
+            setToken(null)
+            setUser(null)
           }
         })
       }
@@ -299,14 +307,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const onVisible = () => {
       if (document.visibilityState === 'visible') checkAndRefresh()
     }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== TOKEN_KEY) return
+      if (event.newValue) {
+        transientAttemptRef.current = 0
+        scheduleProactiveRefresh()
+      }
+    }
     window.addEventListener('online', onOnline)
+    window.addEventListener('storage', onStorage)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       window.removeEventListener('online', onOnline)
+      window.removeEventListener('storage', onStorage)
       document.removeEventListener('visibilitychange', onVisible)
       clearRefreshTimer()
     }
-  }, [clearRefreshTimer, nextTransientDelay, scheduleProactiveRefresh])
+  }, [clearRefreshTimer, nextTransientDelay, scheduleProactiveRefresh, setUser])
 
   const requireSupabase = useCallback(async () => {
     const existing = getSupabaseClient(configRef.current)
@@ -354,7 +371,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw err
       }
     },
-    [exchangeSupabaseToken, requireSupabase, scheduleProactiveRefresh],
+    [exchangeSupabaseToken, requireSupabase, scheduleProactiveRefresh, setUser],
   )
 
   const register = useCallback(
@@ -421,7 +438,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       scheduleProactiveRefresh()
       return { requiresOtp: false, email: response.user.email, otpSent: false }
     },
-    [exchangeSupabaseToken, requireSupabase, scheduleProactiveRefresh],
+    [exchangeSupabaseToken, requireSupabase, scheduleProactiveRefresh, setUser],
   )
 
   const sendOtp = useCallback(
@@ -502,7 +519,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(response.user)
       scheduleProactiveRefresh()
     },
-    [exchangeSupabaseToken, requireSupabase, scheduleProactiveRefresh],
+    [exchangeSupabaseToken, requireSupabase, scheduleProactiveRefresh, setUser],
   )
 
   const requestPasswordReset = useCallback(
@@ -593,12 +610,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     savePendingProfile(null)
     setPendingEmail(null)
     setSessionExpired(false)
+    setToken(null)
+    setUser(null)
     const sb = getSupabaseClient(configRef.current)
     const sbSignOut = sb ? sb.auth.signOut().catch(() => undefined) : Promise.resolve()
     void Promise.all([sbSignOut, post('/auth/logout').catch(() => undefined)]).finally(() => {
-      setToken(null)
-      setUser(null)
-      window.location.replace('/')
+      window.location.replace('/login')
     })
   }, [clearRefreshTimer, setUser])
 

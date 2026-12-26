@@ -33,7 +33,14 @@ def get_current_user(
     except jwt.PyJWTError:
         logger.info("auth_reject reason=invalid_jwt")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token") from None
-    user_id = int(payload["sub"])
+    if payload.get("type") != "access":
+        logger.info("auth_reject reason=invalid_token_type")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
+    try:
+        user_id = int(payload["sub"])
+    except (KeyError, TypeError, ValueError):
+        logger.info("auth_reject reason=invalid_subject")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token") from None
     user = db.get(User, user_id)
     if user is None:
         logger.warning(

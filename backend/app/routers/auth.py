@@ -6,6 +6,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -51,7 +52,12 @@ REFRESH_COOKIE_NAME = "skillcurrent_refresh"
 REFRESH_COOKIE_PATH = "/api/auth"
 
 
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 def _set_refresh_cookie(response: Response, raw_token: str) -> None:
+    max_age = config.REFRESH_TOKEN_DAYS * 86400
     response.set_cookie(
         key=REFRESH_COOKIE_NAME,
         value=raw_token,
@@ -59,7 +65,8 @@ def _set_refresh_cookie(response: Response, raw_token: str) -> None:
         secure=config.COOKIE_SECURE,
         samesite=config.COOKIE_SAMESITE,
         path=REFRESH_COOKIE_PATH,
-        max_age=config.REFRESH_TOKEN_DAYS * 86400,
+        max_age=max_age,
+        expires=_utcnow() + timedelta(seconds=max_age),
     )
 
 
@@ -73,28 +80,45 @@ def _clear_refresh_cookie(response: Response) -> None:
     )
 
 
-def _revoke_user_refresh_tokens(db: Session, user_id: int) -> None:
+def _auth_error_response(
+    detail: str,
+    *,
+    status_code: int = status.HTTP_401_UNAUTHORIZED,
+    clear_cookie: bool = True,
+) -> JSONResponse:
+    """Return an error JSONResponse so Set-Cookie deletions are never dropped by HTTPException."""
+    err = JSONResponse(status_code=status_code, content={"detail": detail})
+    if clear_cookie:
+        _clear_refresh_cookie(err)
+    return err
+
+
+def _revoke_user_refresh_tokens(db: Session, user_id: int, reason: str = "password_change") -> None:
     db.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user_id, RefreshToken.revoked.is_(False))
-        .values(revoked=True)
+        .values(revoked=True, revoked_at=_utcnow(), revoked_reason=reason)
     )
 
 
 def _issue_session(db: Session, response: Response, user: User) -> TokenOut:
     raw_refresh, token_hash = generate_refresh_token()
-    expires_at = datetime.now(timezone.utc) + timedelta(days=config.REFRESH_TOKEN_DAYS)
-    db.add(RefreshToken(user_id=user.id, token_hash=token_hash, expires_at=expires_at, revoked=False))
-    db.commit()
-    _set_refresh_cookie(response, raw_refresh)
     access_token = create_access_token(user.id, user.email, user.role, user.token_version)
+    expires_at = _utcnow() + timedelta(days=config.REFRESH_TOKEN_DAYS)
+    db.add(RefreshToken(user_id=user.id, token_hash=token_hash, expires_at=expires_at, revoked=False))
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    _set_refresh_cookie(response, raw_refresh)
     return TokenOut(access_token=access_token, user=UserOut.model_validate(user))
 
 
 def _is_expired(dt: datetime) -> bool:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    return dt <= datetime.now(timezone.utc)
+    return dt <= _utcnow()
 
 
 @router.get("/auth/config", response_model=AuthConfigOut)
@@ -257,13 +281,12 @@ def refresh_session(
     request: Request,
     response: Response,
     db: Session = Depends(get_db),
-) -> TokenOut:
-    """Rotate the HttpOnly refresh cookie and return a fresh short-lived access token."""
+) -> TokenOut | Response:
+    """Atomically rotate the HttpOnly refresh cookie and return a fresh access token."""
     raw_token = request.cookies.get(REFRESH_COOKIE_NAME)
     if not raw_token:
         logger.info("refresh_failed reason=missing_cookie")
-        _clear_refresh_cookie(response)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session missing")
+        return _auth_error_response("Refresh session missing", clear_cookie=True)
 
     token_hash = hash_refresh_token(raw_token)
     record = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
@@ -272,39 +295,81 @@ def refresh_session(
             "refresh_failed reason=token_not_found db=%s",
             db.bind.dialect.name if db.bind is not None else "unknown",
         )
-        _clear_refresh_cookie(response)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session expired or revoked")
+        return _auth_error_response("Refresh session expired or revoked", clear_cookie=True)
     if record.revoked:
-        logger.info("refresh_failed reason=token_revoked user_id=%s", record.user_id)
-        _clear_refresh_cookie(response)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session expired or revoked")
+        logger.info(
+            "refresh_failed reason=token_revoked revoked_reason=%s user_id=%s",
+            record.revoked_reason or "unknown",
+            record.user_id,
+        )
+        # Do not delete the cookie when a stale rotated token arrives; a concurrent request may have already set the new cookie.
+        return _auth_error_response(
+            "Refresh session expired or revoked",
+            clear_cookie=record.revoked_reason != "rotated",
+        )
+    now = _utcnow()
     if _is_expired(record.expires_at):
         record.revoked = True
+        record.revoked_at = now
+        record.revoked_reason = "expired"
         db.commit()
         logger.info("refresh_failed reason=token_expired user_id=%s", record.user_id)
-        _clear_refresh_cookie(response)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session expired or revoked")
+        return _auth_error_response("Refresh session expired or revoked", clear_cookie=True)
 
     user = db.get(User, record.user_id)
     if user is None:
         record.revoked = True
+        record.revoked_at = now
+        record.revoked_reason = "user_missing"
         db.commit()
         logger.warning("refresh_failed reason=user_not_found user_id=%s", record.user_id)
-        _clear_refresh_cookie(response)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+        return _auth_error_response("User not found", clear_cookie=True)
     if config.SUPABASE_OTP_ENABLED and config.SUPABASE_OTP_REQUIRED and not user.email_verified:
         record.revoked = True
+        record.revoked_at = now
+        record.revoked_reason = "unverified"
         db.commit()
         logger.info("refresh_failed reason=email_unverified user_id=%s", user.id)
-        _clear_refresh_cookie(response)
-        raise HTTPException(
+        return _auth_error_response(
+            "Please verify your email with the OTP code before signing in.",
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Please verify your email with the OTP code before signing in.",
+            clear_cookie=True,
         )
 
-    record.revoked = True
+    # Prepare the replacement token and access JWT before revoking the old row, all in one transaction.
+    new_raw_refresh, new_token_hash = generate_refresh_token()
+    access_token = create_access_token(user.id, user.email, user.role, user.token_version)
+    new_record = RefreshToken(
+        user_id=user.id,
+        token_hash=new_token_hash,
+        expires_at=now + timedelta(days=config.REFRESH_TOKEN_DAYS),
+        revoked=False,
+    )
+    try:
+        db.add(new_record)
+        db.flush()
+        claimed = db.execute(
+            update(RefreshToken)
+            .where(RefreshToken.id == record.id, RefreshToken.revoked.is_(False))
+            .values(
+                revoked=True,
+                revoked_at=now,
+                revoked_reason="rotated",
+                replaced_by_id=new_record.id,
+            )
+        )
+        if claimed.rowcount != 1:
+            db.rollback()
+            logger.info("refresh_failed reason=concurrent_rotation user_id=%s", user.id)
+            return _auth_error_response("Refresh session expired or revoked", clear_cookie=False)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
     logger.info("refresh_ok user_id=%s", user.id)
-    return _issue_session(db, response, user)
+    _set_refresh_cookie(response, new_raw_refresh)
+    return TokenOut(access_token=access_token, user=UserOut.model_validate(user))
 
 
 @router.post("/auth/logout")
@@ -320,6 +385,8 @@ def logout(
         record = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
         if record is not None and not record.revoked:
             record.revoked = True
+            record.revoked_at = _utcnow()
+            record.revoked_reason = "logout"
             db.commit()
             logger.info("logout_ok user_id=%s", record.user_id)
     else:

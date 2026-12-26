@@ -33,8 +33,7 @@ function Protected({ children }: { children: JSX.Element }) {
     )
   }
   if (!user) {
-    if (sessionExpired) return <Navigate to="/" replace />
-    return <Navigate to="/login" state={{ from: location }} replace />
+    return <Navigate to="/login" state={{ from: location, sessionExpired }} replace />
   }
   if (authConfig.otp_required && user.email_verified === false) {
     return <Navigate to="/verify-email" state={{ email: user.email, from: location }} replace />

@@ -92,15 +92,230 @@ def test_refresh_rotation_expired_access_and_logout(client):
     )
     assert me_ok.status_code == 200
 
-    # Reusing the old rotated refresh token is rejected.
+    # Reusing the old rotated refresh token is rejected without clearing the newer rotated cookie.
     reuse = client.post("/api/auth/refresh", cookies={auth_router.REFRESH_COOKIE_NAME: first_cookie})
     assert reuse.status_code == 401
+    assert "max-age=0" not in reuse.headers.get("set-cookie", "").lower()
 
-    # Logout revokes the active refresh token.
+    # Logout revokes the active refresh token and explicitly clears the cookie.
     out = client.post("/api/auth/logout", cookies={auth_router.REFRESH_COOKIE_NAME: second_cookie})
     assert out.status_code == 200
+    assert "max-age=0" in out.headers.get("set-cookie", "").lower()
     after_logout = client.post("/api/auth/refresh", cookies={auth_router.REFRESH_COOKIE_NAME: second_cookie})
     assert after_logout.status_code == 401
+    assert "max-age=0" in after_logout.headers.get("set-cookie", "").lower()
+
+
+def test_refresh_cookie_attributes_audit_fields_and_expiry(client):
+    from sqlalchemy import select
+    from app.database import SessionLocal
+    from app.models import RefreshToken
+    from app.security import hash_refresh_token
+
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Audit Tester",
+            "email": "audit.user@example.com",
+            "password": "Password123",
+            "experience_level": "entry",
+        },
+    )
+    assert reg.status_code == 201, reg.text
+    first_cookie = reg.cookies.get(auth_router.REFRESH_COOKIE_NAME)
+    assert first_cookie
+    cookie_hdr = reg.headers.get("set-cookie", "")
+    assert "HttpOnly" in cookie_hdr
+    assert "Path=/api/auth" in cookie_hdr
+    assert "expires=" in cookie_hdr.lower()
+    assert f"Max-Age={config.REFRESH_TOKEN_DAYS * 86400}" in cookie_hdr
+
+    # Rotate once and verify audit fields link old row -> new row.
+    rotated = client.post("/api/auth/refresh", cookies={auth_router.REFRESH_COOKIE_NAME: first_cookie})
+    assert rotated.status_code == 200
+    second_cookie = rotated.cookies.get(auth_router.REFRESH_COOKIE_NAME)
+    assert second_cookie and second_cookie != first_cookie
+
+    db = SessionLocal()
+    try:
+        old_row = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(first_cookie)))
+        new_row = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(second_cookie)))
+        assert old_row is not None and new_row is not None
+        assert old_row.revoked is True
+        assert old_row.revoked_reason == "rotated"
+        assert old_row.revoked_at is not None
+        assert old_row.replaced_by_id == new_row.id
+        assert new_row.revoked is False
+
+        # Force-expire the active row and verify /api/auth/refresh rejects and clears cookie.
+        new_row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+        db.commit()
+    finally:
+        db.close()
+
+    expired = client.post("/api/auth/refresh", cookies={auth_router.REFRESH_COOKIE_NAME: second_cookie})
+    assert expired.status_code == 401
+    assert "max-age=0" in expired.headers.get("set-cookie", "").lower()
+
+    db = SessionLocal()
+    try:
+        expired_row = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(second_cookie)))
+        assert expired_row is not None
+        assert expired_row.revoked is True
+        assert expired_row.revoked_reason == "expired"
+    finally:
+        db.close()
+
+
+def test_malformed_jwt_returns_401_not_500(client):
+    wrong_type = jwt.encode(
+        {
+            "sub": "1",
+            "type": "refresh",
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=10),
+        },
+        config.SECRET_KEY,
+        algorithm=config.JWT_ALGORITHM,
+    )
+    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {wrong_type}"}).status_code == 401
+
+    bad_sub = jwt.encode(
+        {
+            "sub": "not-an-integer",
+            "type": "access",
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=10),
+        },
+        config.SECRET_KEY,
+        algorithm=config.JWT_ALGORITHM,
+    )
+    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {bad_sub}"}).status_code == 401
+
+
+def test_database_url_parsing_pooler_tuning_and_prod_sqlite_guard(monkeypatch):
+    from app.database import build_engine_kwargs, parse_database_url, safe_db_error_summary
+
+    sa_url, meta = parse_database_url(
+        "postgresql://postgres.abcdefghijkl:p[a]s@s:w#o?r/d@aws-0-eu-west-1.pooler.supabase.com:5432/postgres"
+    )
+    assert meta["connection_mode"] == "supabase-session-pooler"
+    assert meta["username_has_project_ref_suffix"] is True
+    assert sa_url.password == "p[a]s@s:w#o?r/d"
+    kwargs_sess = build_engine_kwargs(meta, serverless=True)
+    assert kwargs_sess["connect_args"]["sslmode"] == "require"
+    assert kwargs_sess["pool_size"] == 2
+
+    # Explicit verify-full must never be silently downgraded.
+    _, meta_vf = parse_database_url(
+        "postgres://postgres.abcdefghijkl:secretpass@aws-0-eu-west-1.pooler.supabase.com:6543/postgres?sslmode=verify-full"
+    )
+    assert meta_vf["connection_mode"] == "supabase-transaction-pooler"
+    kwargs_tx = build_engine_kwargs(meta_vf, serverless=True)
+    assert "sslmode" not in kwargs_tx["connect_args"]
+    assert kwargs_tx["connect_args"]["prepare_threshold"] is None
+
+    with pytest.raises(RuntimeError, match="placeholder"):
+        parse_database_url("postgresql://postgres:[YOUR-PASSWORD]@db.example.supabase.co:5432/postgres")
+
+    # Secret redaction check
+    err = RuntimeError('password authentication failed for user "postgres.abcdefghijkl" with p[a]s@s:w#o?r/d')
+    summary = safe_db_error_summary(
+        err,
+        "postgresql://postgres.abcdefghijkl:p[a]s@s:w#o?r/d@aws-0-eu-west-1.pooler.supabase.com:5432/postgres",
+    )
+    assert summary["category"] == "authentication"
+    assert "abcdefghijkl" not in summary["message"]
+    assert "p[a]s@s" not in summary["message"]
+
+    # Production fail-fast guard refuses SQLite.
+    monkeypatch.setattr(config, "ENVIRONMENT", "production")
+    monkeypatch.setattr(config, "SECRET_KEY", "x" * 40)
+    monkeypatch.setattr(config, "CORS_ORIGINS", ["https://skillcurrentt.vercel.app"])
+    monkeypatch.setattr(config, "ADMIN_PASSWORD", "StrongAdminPass123!")
+    monkeypatch.setattr(config, "SEED_DEMO_ACCOUNT", False)
+    monkeypatch.setattr(config, "DATABASE_URL", "sqlite:///tmp/prod.db")
+    with pytest.raises(RuntimeError, match="SQLite"):
+        config.validate_secret_key()
+
+
+def test_migrate_students_idempotent_excludes_admin_and_refresh_tokens(tmp_path):
+    import sys
+    from pathlib import Path
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import sessionmaker
+
+    scripts_dir = str(Path(__file__).resolve().parents[1] / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    from migrate_students import migrate_students
+    from app.database import Base
+    from app.models import CareerTarget, RefreshToken, Skill, User, UserSkill
+    from app.security import hash_password, verify_password
+
+    src_engine = create_engine(f"sqlite:///{(tmp_path / 'src.db').as_posix()}")
+    dst_engine = create_engine(f"sqlite:///{(tmp_path / 'dst.db').as_posix()}")
+    Base.metadata.create_all(bind=src_engine)
+    Base.metadata.create_all(bind=dst_engine)
+    Src = sessionmaker(bind=src_engine)
+    Dst = sessionmaker(bind=dst_engine)
+
+    with Src() as sdb, Dst() as ddb:
+        py_src = Skill(canonical_name="Python", category="Programming Languages", difficulty=2)
+        sql_src = Skill(canonical_name="SQL", category="Databases", difficulty=2)
+        # Intentionally insert destination skills in reverse order to prove canonical_name remapping.
+        sql_dst = Skill(canonical_name="SQL", category="Databases", difficulty=2)
+        py_dst = Skill(canonical_name="Python", category="Programming Languages", difficulty=2)
+        sdb.add_all([py_src, sql_src])
+        ddb.add_all([sql_dst, py_dst])
+        sdb.flush()
+        ddb.flush()
+
+        admin_u = User(name="Admin", email="admin@skillcurrent.dev", password_hash=hash_password("AdminPass123"), role="admin")
+        student_u = User(name="Student One", email="student.one@example.com", password_hash=hash_password("StudentPass123"), role="student")
+        existing_u = User(name="Existing Prod", email="existing@example.com", password_hash=hash_password("ProdPass123"), role="student")
+        existing_src = User(name="Old Local", email="existing@example.com", password_hash=hash_password("LocalPass123"), role="student")
+        sdb.add_all([admin_u, student_u, existing_src])
+        ddb.add(existing_u)
+        sdb.flush()
+        ddb.flush()
+
+        sdb.add(UserSkill(user_id=student_u.id, skill_id=py_src.id, proficiency="intermediate"))
+        sdb.add(CareerTarget(user_id=student_u.id, role_name="Backend Developer"))
+        sdb.add(RefreshToken(user_id=student_u.id, token_hash="a" * 64, expires_at=datetime.now(timezone.utc) + timedelta(days=30), revoked=False))
+        sdb.commit()
+        ddb.commit()
+
+        dry = migrate_students(sdb, ddb, dry_run=True, include_demo=True)
+        assert dry["excluded_admin"] == 1
+        assert dry["users_inserted"] == 1
+        assert dry["users_skipped_existing"] == 1
+        assert dry["refresh_tokens_copied"] == 0
+        assert ddb.scalar(select(User).where(User.email == "student.one@example.com")) is None
+
+        run1 = migrate_students(sdb, ddb, dry_run=False, include_demo=True)
+        assert run1["users_inserted"] == 1
+        assert run1["users_skipped_existing"] == 1
+        assert run1["user_skills_inserted"] == 1
+        assert run1["career_targets_inserted"] == 1
+        assert run1["refresh_tokens_copied"] == 0
+        assert ddb.scalar(select(User).where(User.email == "admin@skillcurrent.dev")) is None
+        migrated = ddb.scalar(select(User).where(User.email == "student.one@example.com"))
+        assert migrated is not None and verify_password("StudentPass123", migrated.password_hash)
+        # Existing prod password was NOT overwritten by local copy.
+        prod_existing = ddb.scalar(select(User).where(User.email == "existing@example.com"))
+        assert verify_password("ProdPass123", prod_existing.password_hash)
+        # Skill ID remapped by canonical name ("Python" -> py_dst.id, not py_src.id).
+        us_dst = ddb.scalar(select(UserSkill).where(UserSkill.user_id == migrated.id))
+        assert us_dst.skill_id == py_dst.id
+        assert ddb.scalars(select(RefreshToken)).all() == []
+
+        # Second run is strictly idempotent.
+        run2 = migrate_students(sdb, ddb, dry_run=False, include_demo=True)
+        assert run2["users_inserted"] == 0
+        assert run2["user_skills_inserted"] == 0
+        assert run2["career_targets_inserted"] == 0
+
+    src_engine.dispose()
+    dst_engine.dispose()
 
 
 def test_refresh_cookie_long_lived_and_multi_rotation(client):

@@ -31,23 +31,23 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.database import Base  # noqa: E402
+from app.database import Base, build_engine_kwargs, parse_database_url  # noqa: E402
 from app.models import ExtractedSkill, JobListing, JobSource, Skill  # noqa: E402
 from app.services import ingest  # noqa: E402
 
 
-def _make_session_factory(database_url: str):
-    kwargs: dict[str, Any] = {"pool_pre_ping": True, "future": True}
-    if database_url.startswith("sqlite"):
-        kwargs["connect_args"] = {"check_same_thread": False}
-    engine = create_engine(database_url, **kwargs)
-    if not database_url.startswith("sqlite"):
+def _make_session_factory(database_url: str, *, create_tables: bool = True):
+    target, meta = parse_database_url(database_url)
+    kwargs = build_engine_kwargs(meta, serverless=False)
+    engine = create_engine(target, **kwargs)
+    if meta.get("connection_mode") != "sqlite":
         @event.listens_for(engine, "connect")
         def _set_search_path(dbapi_connection, _connection_record) -> None:
             with dbapi_connection.cursor() as cursor:
                 cursor.execute("SET search_path TO public")
             dbapi_connection.commit()
-    Base.metadata.create_all(bind=engine)
+    if create_tables:
+        Base.metadata.create_all(bind=engine)
     return engine, sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
@@ -304,7 +304,7 @@ def main() -> None:
     payload: dict[str, Any] | None = None
     if args.export_json:
         src_url = _read_db_url(None, args.source_env)
-        src_engine, SrcSession = _make_session_factory(src_url)
+        src_engine, SrcSession = _make_session_factory(src_url, create_tables=False)
         try:
             with SrcSession() as db:
                 payload = export_payload(db, real_only=args.real_only)
@@ -328,7 +328,7 @@ def main() -> None:
         if payload is None:
             payload = json.loads(args.import_json.read_text(encoding="utf-8"))
         dst_url = _read_db_url(None, args.target_env)
-        dst_engine, DstSession = _make_session_factory(dst_url)
+        dst_engine, DstSession = _make_session_factory(dst_url, create_tables=not args.dry_run)
         try:
             with DstSession() as db:
                 report = import_payload(db, payload, dry_run=args.dry_run)

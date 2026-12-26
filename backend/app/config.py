@@ -75,6 +75,10 @@ def validate_secret_key() -> None:
             raise RuntimeError("ADMIN_PASSWORD must be changed from the default in production.")
         if SEED_DEMO_ACCOUNT:
             raise RuntimeError("SEED_DEMO_ACCOUNT must be false in production.")
+        if DATABASE_URL.strip().lower().startswith("sqlite"):
+            raise RuntimeError(
+                "DATABASE_URL must point to durable PostgreSQL in production, never SQLite."
+            )
 
 
 ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "admin@skillcurrent.dev")

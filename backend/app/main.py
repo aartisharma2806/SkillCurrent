@@ -11,8 +11,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 
-from .config import CORS_ORIGINS, IS_VERCEL, LOG_LEVEL, SEED_SAMPLE_DATA, validate_secret_key
-from .database import Base, SessionLocal, engine
+from .config import CORS_ORIGINS, DATABASE_URL, IS_VERCEL, LOG_LEVEL, SEED_SAMPLE_DATA, validate_secret_key
+from .database import Base, DATABASE_META, SessionLocal, engine, safe_db_error_summary
 from .models import JobListing, User
 from .nlp.extractor import extractor_engine_name
 from .routers import analytics, auth, career, jobs, plans, roles, skills, sources
@@ -34,6 +34,9 @@ def _migrate_columns(engine) -> None:
         "ALTER TABLE job_listings ADD COLUMN extra_metadata TEXT",
         "ALTER TABLE users ADD COLUMN token_version INTEGER DEFAULT 0",
         "ALTER TABLE users ADD COLUMN email_verified BOOLEAN DEFAULT TRUE",
+        "ALTER TABLE refresh_tokens ADD COLUMN revoked_at TIMESTAMP WITH TIME ZONE",
+        "ALTER TABLE refresh_tokens ADD COLUMN revoked_reason VARCHAR(32)",
+        "ALTER TABLE refresh_tokens ADD COLUMN replaced_by_id INTEGER",
         "ALTER TABLE learning_plan_items ADD COLUMN stage VARCHAR(20)",
         "ALTER TABLE learning_plan_items ADD COLUMN roadmap_order INTEGER",
         "ALTER TABLE learning_plan_items ADD COLUMN estimated_hours INTEGER",
@@ -63,9 +66,19 @@ def _migrate_columns(engine) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     validate_secret_key()
-    Base.metadata.create_all(bind=engine)
-    # Lightweight migration for columns added after the initial schema.
-    _migrate_columns(engine)
+    try:
+        Base.metadata.create_all(bind=engine)
+        # Lightweight migration for columns added after the initial schema.
+        _migrate_columns(engine)
+    except Exception as exc:
+        logger.error(
+            "database_startup_failed mode=%s host=%s port=%s %s",
+            DATABASE_META.get("connection_mode"),
+            DATABASE_META.get("hostname"),
+            DATABASE_META.get("port"),
+            safe_db_error_summary(exc, DATABASE_URL),
+        )
+        raise
     db = SessionLocal()
     try:
         ingest.ensure_taxonomy(db)
