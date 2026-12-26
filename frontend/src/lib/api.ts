@@ -1,5 +1,17 @@
 export const TOKEN_KEY = 'skillcurrent.token'
 export const USER_CACHE_KEY = 'skillcurrent.user'
+export const SESSION_HINT_COOKIE = 'skillcurrent_has_session'
+
+/**
+ * Returns true when the non-sensitive companion cookie set alongside the HttpOnly
+ * refresh cookie indicates an active refresh session exists on this browser.
+ */
+export function hasRefreshCookieHint(): boolean {
+  if (typeof document === 'undefined' || !document.cookie) return false
+  return document.cookie
+    .split(';')
+    .some((part) => part.trim() === `${SESSION_HINT_COOKIE}=1`)
+}
 
 export type RefreshResult = 'ok' | 'unauthorized' | 'transient'
 

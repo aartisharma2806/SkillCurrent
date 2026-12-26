@@ -58,6 +58,7 @@ def test_refresh_rotation_expired_access_and_logout(client):
     assert reg.status_code == 201, reg.text
     first_cookie = reg.cookies.get(auth_router.REFRESH_COOKIE_NAME)
     assert first_cookie
+    assert reg.cookies.get(auth_router.SESSION_HINT_COOKIE_NAME) == "1"
     set_cookie_hdr = reg.headers.get("set-cookie", "")
     assert "HttpOnly" in set_cookie_hdr
     assert "Path=/api/auth" in set_cookie_hdr

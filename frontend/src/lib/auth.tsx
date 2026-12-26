@@ -5,6 +5,7 @@ import {
   get,
   getCachedUser,
   getToken,
+  hasRefreshCookieHint,
   post,
   refreshAccessToken,
   setCachedUser,
@@ -219,6 +220,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = getToken()
     const cached = getCachedUser<User>()
     if (!token) {
+      // Avoid firing a guaranteed 401 POST /api/auth/refresh for signed-out visitors
+      // when neither the non-sensitive companion cookie nor a cached session exists.
+      if (!hasRefreshCookieHint() && !cached) {
+        const cfg = await loadConfig()
+        const sb = getSupabaseClient(cfg)
+        if (sb) {
+          try {
+            const { data } = await sb.auth.getSession()
+            if (data.session?.access_token) {
+              await exchangeSupabaseToken(data.session.access_token)
+              setLoading(false)
+              return
+            }
+          } catch {
+            // Stay signed out cleanly if Supabase has no recoverable session.
+          }
+        }
+        setUser(null)
+        setLoading(false)
+        return
+      }
       const restored = await refreshAccessToken(null)
       logAuthEvent('session_restore_refresh', { result: restored })
       if (restored === 'transient') {

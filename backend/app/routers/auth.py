@@ -50,6 +50,8 @@ router = APIRouter(tags=["auth"])
 
 REFRESH_COOKIE_NAME = "skillcurrent_refresh"
 REFRESH_COOKIE_PATH = "/api/auth"
+SESSION_HINT_COOKIE_NAME = "skillcurrent_has_session"
+SESSION_HINT_COOKIE_PATH = "/"
 
 
 def _utcnow() -> datetime:
@@ -58,6 +60,7 @@ def _utcnow() -> datetime:
 
 def _set_refresh_cookie(response: Response, raw_token: str) -> None:
     max_age = config.REFRESH_TOKEN_DAYS * 86400
+    expires = _utcnow() + timedelta(seconds=max_age)
     response.set_cookie(
         key=REFRESH_COOKIE_NAME,
         value=raw_token,
@@ -66,7 +69,19 @@ def _set_refresh_cookie(response: Response, raw_token: str) -> None:
         samesite=config.COOKIE_SAMESITE,
         path=REFRESH_COOKIE_PATH,
         max_age=max_age,
-        expires=_utcnow() + timedelta(seconds=max_age),
+        expires=expires,
+    )
+    # Non-sensitive indicator cookie (value is always "1") so the SPA knows
+    # whether an HttpOnly refresh cookie exists before calling /api/auth/refresh.
+    response.set_cookie(
+        key=SESSION_HINT_COOKIE_NAME,
+        value="1",
+        httponly=False,
+        secure=config.COOKIE_SECURE,
+        samesite=config.COOKIE_SAMESITE,
+        path=SESSION_HINT_COOKIE_PATH,
+        max_age=max_age,
+        expires=expires,
     )
 
 
@@ -77,6 +92,13 @@ def _clear_refresh_cookie(response: Response) -> None:
         secure=config.COOKIE_SECURE,
         samesite=config.COOKIE_SAMESITE,
         path=REFRESH_COOKIE_PATH,
+    )
+    response.delete_cookie(
+        key=SESSION_HINT_COOKIE_NAME,
+        httponly=False,
+        secure=config.COOKIE_SECURE,
+        samesite=config.COOKIE_SAMESITE,
+        path=SESSION_HINT_COOKIE_PATH,
     )
 
 
