@@ -1,19 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowUpRight,
   ArrowUpDown,
+  Bookmark,
+  BookmarkCheck,
+  BriefcaseBusiness,
   Building2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Laptop,
   MapPin,
   Search,
   Upload,
 } from 'lucide-react'
-import { get, query } from '../lib/api'
-import type { Job, JobDetail } from '../lib/types'
+import { del, get, post, query } from '../lib/api'
+import type { Job, JobDetail, SavedJobItem } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { useAuth } from '../lib/auth'
 import { Badge, EmptyState, ErrorNote, Note, PageHeader, Spinner } from '../components/ui'
@@ -48,6 +52,28 @@ export default function JobListings() {
   }, [searchParams])
 
   const filters = useAsync<Filters>(() => get('/jobs/filters'), [])
+  const savedJobs = useAsync<{ total: number; items: SavedJobItem[] }>(() => get('/saved-jobs'), [])
+  const savedIds = useMemo(
+    () => new Set((savedJobs.data?.items ?? []).map((s) => s.id)),
+    [savedJobs.data],
+  )
+  const [savingJobId, setSavingJobId] = useState<number | null>(null)
+  const toggleSaveJob = async (jobId: number, e: React.MouseEvent) => {
+    e.stopPropagation()
+    setSavingJobId(jobId)
+    try {
+      if (savedIds.has(jobId)) {
+        await del(`/jobs/${jobId}/save`)
+      } else {
+        await post(`/jobs/${jobId}/save`, { status: 'saved' })
+      }
+      savedJobs.reload()
+    } catch {
+      // Keep UI state consistent; reload will resync.
+    } finally {
+      setSavingJobId(null)
+    }
+  }
   const params = query({ search, role, location, experience_level: experience, page, page_size: 12, sort })
   const { data, loading, error, reload } = useAsync<{ total: number; items: Job[]; page: number; page_size: number }>(
     () => get(`/jobs${params}`),
@@ -94,7 +120,35 @@ export default function JobListings() {
   }
 
   return (
-    <div className="animate-in">
+    <div className="animate-in space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Opportunity type"
+          className="inline-flex rounded-xl border border-line bg-subtle/60 p-1"
+        >
+          <span
+            role="tab"
+            aria-selected="true"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-ink shadow-sm"
+          >
+            <BriefcaseBusiness size={14} className="text-accent" aria-hidden="true" /> Jobs
+          </span>
+          <Link
+            to="/internships"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-ink-muted transition-colors hover:text-ink"
+          >
+            <Laptop size={14} aria-hidden="true" /> Internships
+          </Link>
+          <Link
+            to="/saved"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-ink-muted transition-colors hover:text-ink"
+          >
+            <Bookmark size={14} aria-hidden="true" /> Saved tracker
+          </Link>
+        </div>
+      </div>
+
       <PageHeader
         title="Explore jobs"
         description="Inspect stored job listings and the exact skills extracted from each description."
@@ -253,6 +307,24 @@ export default function JobListings() {
                         {job.is_sample ? 'Sample' : 'Imported'}
                       </Badge>
                       {job.experience_level && <Badge>{job.experience_level}</Badge>}
+                      <button
+                        type="button"
+                        disabled={savingJobId === job.id}
+                        onClick={(e) => void toggleSaveJob(job.id, e)}
+                        aria-label={savedIds.has(job.id) ? 'Remove saved job' : 'Save job'}
+                        title={savedIds.has(job.id) ? 'Saved — click to remove' : 'Save job'}
+                        className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border transition-colors ${
+                          savedIds.has(job.id)
+                            ? 'border-accent-border bg-accent-soft text-accent'
+                            : 'border-line bg-subtle/60 text-ink-muted hover:border-line-strong hover:text-ink'
+                        }`}
+                      >
+                        {savedIds.has(job.id) ? (
+                          <BookmarkCheck size={14} aria-hidden="true" />
+                        ) : (
+                          <Bookmark size={14} aria-hidden="true" />
+                        )}
+                      </button>
                     </div>
                   </div>
 

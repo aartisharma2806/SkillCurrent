@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import CareerTarget, LearningPlan, LearningPlanItem, Skill, User
+from ..models import CareerTarget, LearningPlan, LearningPlanItem, Skill, SkillProgressEvent, User
 from ..services import roadmap as roadmap_service
 from ..schemas import (
     ITEM_STATUSES, PLAN_STATUSES, PRIORITIES, PlanCreate, PlanItemIn, PlanItemUpdate, PlanOut, PlanUpdate,
@@ -214,8 +214,27 @@ def update_item(plan_id: int, item_id: int, payload: PlanItemUpdate,
     for key in ("prerequisites", "resources", "milestones"):
         if key in data and data[key] is not None:
             data[key] = json.dumps(data[key])
+    prev_status = item.status
     for key, value in data.items():
         setattr(item, key, value)
+    if "status" in data and data["status"] != prev_status:
+        skill = db.get(Skill, item.skill_id)
+        ev_type = (
+            "plan_item_completed"
+            if data["status"] == "completed"
+            else "plan_item_started"
+            if data["status"] == "in_progress"
+            else "plan_item_reopened"
+        )
+        db.add(
+            SkillProgressEvent(
+                user_id=user.id,
+                skill_id=item.skill_id,
+                skill_name=skill.canonical_name if skill else f"Skill #{item.skill_id}",
+                event_type=ev_type,
+                detail=f"{plan.title} ({prev_status} → {data['status']})"[:280],
+            )
+        )
     db.commit()
     return _plan_payload(plan, _items(db, plan.id))
 

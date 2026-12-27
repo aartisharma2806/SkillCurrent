@@ -83,6 +83,7 @@ def validate_secret_key() -> None:
 
 ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "admin@skillcurrent.dev")
 ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "Admin@12345")
+CRON_SECRET: str = os.getenv("CRON_SECRET", "").strip()
 DEMO_EMAIL: str = os.getenv("DEMO_EMAIL", "demo@skillcurrent.dev")
 DEMO_PASSWORD: str = os.getenv("DEMO_PASSWORD", "Demo@12345")
 SEED_SAMPLE_DATA: bool = os.getenv("SEED_SAMPLE_DATA", "false" if _IS_PRODUCTION else "true").lower() == "true"

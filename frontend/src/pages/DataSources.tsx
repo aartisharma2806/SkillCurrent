@@ -70,6 +70,28 @@ export default function DataSources() {
     }
   }
 
+  const refreshInternships = async () => {
+    setBusy(true)
+    setError(null)
+    setMessage(null)
+    try {
+      const result = await post<{
+        active_internships: number
+        imported: number
+        updated: number
+        expired_marked: number
+      }>('/internships/refresh')
+      setMessage(
+        `Internships synced: ${result.active_internships} active (${result.imported} new, ${result.updated} updated, ${result.expired_marked} expired marked).`,
+      )
+      sources.reload()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const reseed = async () => {
     setBusy(true)
     setError(null)
@@ -172,9 +194,14 @@ export default function DataSources() {
         description="Provenance, import status, and extraction quality for every stored job listing."
         actions={
           isAdmin ? (
-            <button type="button" className="btn-secondary" onClick={reseed} disabled={busy}>
-              <RefreshCcw size={15} /> Reload sample data
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-secondary" onClick={refreshInternships} disabled={busy}>
+                <RefreshCcw size={15} /> Refresh internships
+              </button>
+              <button type="button" className="btn-secondary" onClick={reseed} disabled={busy}>
+                <RefreshCcw size={15} /> Reload sample data
+              </button>
+            </div>
           ) : undefined
         }
       />

@@ -169,11 +169,11 @@ export default function SkillDemand() {
                 title="Demand table"
                 subtitle="Select any row to plot its monthly demand trend"
                 action={
-                  <div className="flex items-center gap-2">
-                    <div className="relative">
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    <div className="relative min-w-0 flex-1 sm:flex-none">
                       <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
                       <input
-                        className="input h-8 w-40 pl-7 text-xs"
+                        className="input h-8 w-full pl-7 text-xs sm:w-40"
                         placeholder="Filter skills"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
@@ -194,7 +194,7 @@ export default function SkillDemand() {
               />
               <div className="max-h-[580px] overflow-x-auto overflow-y-auto">
                 <table className="w-full min-w-[540px] border-collapse">
-                  <thead className="sticky top-0 z-10 bg-surface shadow-[0_1px_0_#DFE3E8]">
+                  <thead className="sticky top-0 z-10 border-b border-line bg-surface">
                     <tr>
                       <th className="th">Skill</th>
                       <th className="th">Category</th>

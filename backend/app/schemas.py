@@ -453,3 +453,62 @@ class QualityOut(BaseModel):
     average_confidence: float
     source_distribution: list[dict]
     skill_coverage_pct: float
+
+
+# ---------- internships & tracking ----------
+APPLICATION_STATUSES = ("saved", "planning", "applied", "interviewing", "rejected", "accepted")
+WORK_MODES = ("remote", "hybrid", "on-site", "unknown")
+
+
+class InternshipOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    title: str
+    company: str | None = None
+    company_logo: str | None = None
+    category: str
+    skills: list[str] = []
+    eligibility: str | None = None
+    is_paid: bool | None = None
+    stipend_text: str | None = None
+    stipend_min: float | None = None
+    stipend_max: float | None = None
+    stipend_currency: str | None = None
+    duration: str | None = None
+    start_date: str | None = None
+    deadline: date | None = None
+    posted_at: date | None = None
+    work_mode: str = "unknown"
+    location: str | None = None
+    application_url: str
+    source_name: str
+    first_discovered_at: datetime
+    last_verified_at: datetime
+    status: str = "active"
+    is_sample: bool = False
+    saved_status: str | None = None
+    saved_notes: str | None = None
+    applied_at: datetime | None = None
+    matched_skills: list[str] = []
+    match_reason: str | None = None
+
+
+class InternshipDetailOut(InternshipOut):
+    description: str
+
+
+class InternshipListResponse(BaseModel):
+    total: int
+    page: int
+    page_size: int
+    items: list[InternshipOut]
+
+
+class TrackingUpdate(BaseModel):
+    status: str | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class WeeklyGoalIn(BaseModel):
+    target_actions: int = Field(ge=1, le=25)
+    focus_note: str | None = Field(default=None, max_length=280)

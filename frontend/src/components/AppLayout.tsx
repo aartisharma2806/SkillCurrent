@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
   Bell,
+  Bookmark,
   BookMarked,
   BriefcaseBusiness,
   ChevronDown,
@@ -10,6 +11,7 @@ import {
   Database,
   Globe,
   GraduationCap,
+  Laptop,
   LayoutDashboard,
   LogOut,
   Moon,
@@ -42,12 +44,14 @@ type NavItem = {
 const PRIMARY_NAV: NavItem[] = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/jobs', label: 'Jobs', icon: BriefcaseBusiness },
-  { to: '/demand', label: 'Trends', icon: TrendingUp },
+  { to: '/internships', label: 'Internships', icon: Laptop },
   { to: '/career', label: 'Career', icon: Target },
   { to: '/planner', label: 'Roadmap', icon: GraduationCap },
 ]
 
 const MORE_NAV: NavItem[] = [
+  { to: '/saved', label: 'Saved tracker', icon: Bookmark, description: 'Saved internships, jobs & status' },
+  { to: '/demand', label: 'Skill trends', icon: TrendingUp, description: 'Demand share across listings' },
   { to: '/roles', label: 'Target roles', icon: Compass, description: 'Compare required role skills' },
   { to: '/emerging', label: 'Emerging skills', icon: Sparkles, description: 'Fastest rising demand shifts' },
   { to: '/market', label: 'Market overview', icon: Globe, description: 'Broad hiring distribution' },
@@ -60,12 +64,12 @@ const MORE_NAV: NavItem[] = [
 const MOBILE_PRIMARY_NAV: NavItem[] = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/jobs', label: 'Jobs', icon: BriefcaseBusiness },
+  { to: '/internships', label: 'Interns', icon: Laptop },
   { to: '/career', label: 'Career', icon: Target },
-  { to: '/planner', label: 'Roadmap', icon: GraduationCap },
 ]
 
 const MOBILE_MORE_NAV: NavItem[] = [
-  { to: '/demand', label: 'Skill trends', icon: TrendingUp, description: 'Demand share across listings' },
+  { to: '/planner', label: 'Learning roadmap', icon: GraduationCap, description: 'Ordered skill study checklist' },
   ...MORE_NAV,
 ]
 
@@ -569,6 +573,13 @@ export function AppLayout() {
                           className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
                         >
                           <Settings size={15} aria-hidden="true" /> Profile & settings
+                        </Link>
+                        <Link
+                          to="/saved"
+                          role="menuitem"
+                          className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+                        >
+                          <Bookmark size={15} aria-hidden="true" /> Saved tracker
                         </Link>
                         <Link
                           to="/plans"

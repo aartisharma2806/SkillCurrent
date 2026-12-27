@@ -637,7 +637,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const sb = getSupabaseClient(configRef.current)
     const sbSignOut = sb ? sb.auth.signOut().catch(() => undefined) : Promise.resolve()
     void Promise.all([sbSignOut, post('/auth/logout').catch(() => undefined)]).finally(() => {
-      window.location.replace('/login')
+      window.location.replace('/')
     })
   }, [clearRefreshTimer, setUser])
 

@@ -3,15 +3,21 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from ..analytics import engine
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import Skill, User
+from .internships import internship_summary_counts
 
 router = APIRouter(tags=["analytics"])
+
+
+def _set_no_store(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
 
 
 def _iso_date(value: str | None, label: str) -> str | None:
@@ -46,19 +52,25 @@ def _filters(
 
 
 @router.get("/public/stats")
-def public_stats(db: Session = Depends(get_db)):
+def public_stats(response: Response, db: Session = Depends(get_db)):
     """Aggregate platform statistics for the public landing page.
 
     Returns the same counts as dataset_summary, plus a compact set of rows
     the landing page uses directly, so no figure is invented on the client.
     """
+    _set_no_store(response)
     frames = engine.load_frames(db)
     summary = engine.dataset_summary(db, _frames=frames)
     demand = engine.demand_rows(db, limit=5, _frames=frames)
     emerging = engine.emerging_skills(db, _frames=frames)
     breakdown = engine.demand_breakdown(db, _frames=frames)
+    internships = internship_summary_counts(db)
+    summary["active_internships"] = internships["active_internships"]
+    summary["internship_sources"] = internships["internship_sources"]
+    summary["internship_last_verified_at"] = internships["last_verified_at"]
     return {
         "summary": summary,
+        "internships": internships,
         "top_skills": [
             {"skill_name": row["skill_name"], "demand_percentage": row["demand_percentage"],
              "count": row["count"]}
@@ -78,13 +90,19 @@ def public_stats(db: Session = Depends(get_db)):
 
 @router.get("/overview")
 def overview(
+    response: Response,
     date_from: str | None = None, date_to: str | None = None, role: str | None = None,
     location: str | None = None, experience_level: str | None = None,
     category: str | None = None, source_id: int | None = None,
     db: Session = Depends(get_db), _: User = Depends(get_current_user),
 ):
+    _set_no_store(response)
     filters = _filters(date_from, date_to, role, location, experience_level, category, source_id)
     summary = engine.dataset_summary(db)
+    internships = internship_summary_counts(db)
+    summary["active_internships"] = internships["active_internships"]
+    summary["internship_sources"] = internships["internship_sources"]
+    summary["internship_last_verified_at"] = internships["last_verified_at"]
     demand = engine.demand_rows(db, filters, limit=12)
     emerging = engine.emerging_skills(db)
     breakdown = engine.demand_breakdown(db, filters)

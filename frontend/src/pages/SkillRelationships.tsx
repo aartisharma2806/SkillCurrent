@@ -108,7 +108,7 @@ export default function SkillRelationships() {
               title="Co-occurrence graph"
               subtitle="Node size reflects listing count. Click any node to inspect related skills."
             />
-            <div className="w-full overflow-hidden bg-surface px-2 py-2">
+            <div className="w-full overflow-x-auto bg-surface/40 px-2 py-2">
               {positioned.length === 0 ? (
                 <p className="py-16 text-center text-sm text-ink-muted">
                   No relationships meet the current filter. Lower minimum strength or clear filters.
@@ -116,7 +116,7 @@ export default function SkillRelationships() {
               ) : (
                 <svg
                   viewBox="0 0 760 460"
-                  className="h-[460px] w-full"
+                  className="h-[320px] w-full min-w-[320px] sm:h-[460px]"
                   role="img"
                   aria-label="Interactive skill co-occurrence graph"
                 >
@@ -167,7 +167,7 @@ export default function SkillRelationships() {
                           r={node.radius}
                           fill={CATEGORY_COLORS[node.category] ?? '#47505C'}
                           fillOpacity={active ? 1 : 0.85}
-                          stroke={active ? '#14171D' : '#FFFFFF'}
+                          stroke={active ? 'var(--ink)' : 'var(--canvas)'}
                           strokeWidth={active ? 2.5 : 1.75}
                         />
                         <text
@@ -175,9 +175,9 @@ export default function SkillRelationships() {
                           textAnchor="middle"
                           className="select-none"
                           fontSize={node.radius > 13 ? 11.5 : 10.5}
-                          fill={active ? '#14171D' : '#3E4652'}
+                          fill={active ? 'var(--ink)' : 'var(--ink-secondary)'}
                           fontWeight={active ? 700 : 500}
-                          stroke="#FFFFFF"
+                          stroke="var(--canvas)"
                           strokeWidth={4}
                           strokeLinejoin="round"
                           paintOrder="stroke"

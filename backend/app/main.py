@@ -17,7 +17,7 @@ from .config import CORS_ORIGINS, DATABASE_URL, IS_VERCEL, LOG_LEVEL, SEED_SAMPL
 from .database import Base, DATABASE_META, SessionLocal, engine, safe_db_error_summary
 from .models import JobListing
 from .nlp.extractor import extractor_engine_name
-from .routers import analytics, auth, career, jobs, plans, roles, skills, sources
+from .routers import analytics, auth, career, engagement, internships, jobs, plans, roles, skills, sources
 from .services import ingest
 from .seed import create_accounts
 
@@ -229,9 +229,11 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
     if request.url.scheme == "https":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if request.url.path.startswith("/assets/") and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     return response
 
-for router_module in (analytics, auth, jobs, skills, roles, career, plans, sources):
+for router_module in (analytics, auth, jobs, internships, engagement, skills, roles, career, plans, sources):
     app.include_router(router_module.router, prefix="/api")
 
 
@@ -265,5 +267,18 @@ if (DIST / "index.html").is_file():
             return JSONResponse(status_code=404, content={"detail": "Not found"})
         candidate = DIST / full_path
         if full_path and candidate.is_file():
-            return FileResponse(candidate)
-        return FileResponse(DIST / "index.html")
+            # Ensure index.html / root files are never served stale from browser/CDN caches.
+            resp = FileResponse(candidate)
+            if full_path.endswith(".html"):
+                resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+                resp.headers["Pragma"] = "no-cache"
+                resp.headers["Expires"] = "0"
+            return resp
+        return FileResponse(
+            DIST / "index.html",
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+                "Expires": "0",
+            },
+        )

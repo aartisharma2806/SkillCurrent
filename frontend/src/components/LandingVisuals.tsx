@@ -68,7 +68,7 @@ export function HeroParallaxShowcase({
               {topSkills.map((row, idx) => (
                 <li
                   key={row.skill_name}
-                  className="grid grid-cols-[110px_minmax(0,1fr)_48px] items-center gap-4"
+                  className="grid grid-cols-[minmax(76px,110px)_minmax(0,1fr)_44px] items-center gap-3 sm:gap-4"
                 >
                   <span className="truncate text-[13.5px] font-medium text-[#E2E8F0]">{row.skill_name}</span>
                   <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
@@ -229,7 +229,7 @@ export function CareerParallaxShowcase() {
           <p className="text-xs font-medium text-[#94A3B8]">Role demand</p>
           <ul className="mt-5 space-y-4">
             {example.requirements.map((req) => (
-              <li key={req.name} className="grid grid-cols-[96px_minmax(0,1fr)_36px] items-center gap-3">
+              <li key={req.name} className="grid grid-cols-[minmax(72px,96px)_minmax(0,1fr)_36px] items-center gap-3">
                 <span className="truncate text-[13.5px] text-[#E2E8F0]">{req.name}</span>
                 <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.09]">
                   <div

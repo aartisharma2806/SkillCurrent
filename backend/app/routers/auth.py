@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from .. import config
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import RefreshToken, Skill, User, UserSkill
+from ..models import RefreshToken, Skill, SkillProgressEvent, User, UserSkill
 from ..nlp.taxonomy import ROLES
 from ..rate_limit import login_limiter, otp_limiter, register_limiter
 from ..schemas import (
@@ -543,8 +543,28 @@ def add_user_skill(
     existing = db.scalar(select(UserSkill).where(UserSkill.user_id == user.id, UserSkill.skill_id == skill.id))
     if existing is None:
         db.add(UserSkill(user_id=user.id, skill_id=skill.id, proficiency=payload.proficiency))
+        db.add(
+            SkillProgressEvent(
+                user_id=user.id,
+                skill_id=skill.id,
+                skill_name=skill.canonical_name,
+                event_type="skill_added",
+                detail=f"Added as {payload.proficiency}",
+            )
+        )
     else:
+        prev = existing.proficiency
         existing.proficiency = payload.proficiency
+        if prev != payload.proficiency:
+            db.add(
+                SkillProgressEvent(
+                    user_id=user.id,
+                    skill_id=skill.id,
+                    skill_name=skill.canonical_name,
+                    event_type="skill_updated",
+                    detail=f"{prev} → {payload.proficiency}",
+                )
+            )
     db.commit()
     return _skill_payload(db, user.id)
 
@@ -561,7 +581,19 @@ def update_user_skill(
     row = db.scalar(select(UserSkill).where(UserSkill.user_id == user.id, UserSkill.skill_id == skill_id))
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skill is not in your profile")
+    prev = row.proficiency
     row.proficiency = payload.proficiency
+    if prev != payload.proficiency:
+        skill = db.get(Skill, skill_id)
+        db.add(
+            SkillProgressEvent(
+                user_id=user.id,
+                skill_id=skill_id,
+                skill_name=skill.canonical_name if skill else f"Skill #{skill_id}",
+                event_type="skill_updated",
+                detail=f"{prev} → {payload.proficiency}",
+            )
+        )
     db.commit()
     return _skill_payload(db, user.id)
 
@@ -575,6 +607,16 @@ def remove_user_skill(
     row = db.scalar(select(UserSkill).where(UserSkill.user_id == user.id, UserSkill.skill_id == skill_id))
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Skill is not in your profile")
+    skill = db.get(Skill, skill_id)
+    db.add(
+        SkillProgressEvent(
+            user_id=user.id,
+            skill_id=None,
+            skill_name=skill.canonical_name if skill else f"Skill #{skill_id}",
+            event_type="skill_removed",
+            detail=f"Removed ({row.proficiency})",
+        )
+    )
     db.delete(row)
     db.commit()
     return _skill_payload(db, user.id)

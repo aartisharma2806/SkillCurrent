@@ -11,6 +11,8 @@ import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import Overview from './pages/Overview'
 import JobListings from './pages/JobListings'
+import Internships from './pages/Internships'
+import SavedOpportunities from './pages/SavedOpportunities'
 import SkillDemand from './pages/SkillDemand'
 import EmergingSkills from './pages/EmergingSkills'
 import SkillRelationships from './pages/SkillRelationships'
@@ -61,6 +63,8 @@ export default function App() {
       >
         <Route path="/dashboard" element={<Overview />} />
         <Route path="/jobs" element={<JobListings />} />
+        <Route path="/internships" element={<Internships />} />
+        <Route path="/saved" element={<SavedOpportunities />} />
         <Route path="/demand" element={<SkillDemand />} />
         <Route path="/emerging" element={<EmergingSkills />} />
         <Route path="/relationships" element={<SkillRelationships />} />

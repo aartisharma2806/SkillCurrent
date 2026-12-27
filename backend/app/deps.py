@@ -61,6 +61,33 @@ def get_current_user(
     return user
 
 
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Resolve the signed-in user when a valid bearer token is supplied, otherwise return None."""
+    if credentials is None:
+        return None
+    try:
+        payload = decode_token(credentials.credentials)
+    except jwt.PyJWTError:
+        return None
+    if payload.get("type") != "access":
+        return None
+    try:
+        user_id = int(payload["sub"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    user = db.get(User, user_id)
+    if user is None:
+        return None
+    if int(payload.get("token_version", 0)) != int(user.token_version or 0):
+        return None
+    if config.SUPABASE_OTP_ENABLED and config.SUPABASE_OTP_REQUIRED and not user.email_verified:
+        return None
+    return user
+
+
 def require_admin(user: User = Depends(get_current_user)) -> User:
     """Allow only analyst/admin accounts to run data management actions."""
     if user.role not in {"admin", "analyst"}:

@@ -4,17 +4,24 @@ import { animate, motion, useMotionValue, useReducedMotion, useSpring } from 'mo
 import {
   ArrowRight,
   ArrowUpRight,
+  Bell,
+  Bookmark,
+  BriefcaseBusiness,
+  CalendarClock,
   CheckCircle2,
   Circle,
   Compass,
   Database,
+  History,
+  Laptop,
   PlayCircle,
   Sparkles,
+  Target,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react'
-import { get } from '../lib/api'
-import type { CareerTarget, GapItem, Overview as OverviewData, Plan, UserSkill } from '../lib/types'
+import { get, put } from '../lib/api'
+import type { CareerTarget, EngagementSummary, GapItem, Overview as OverviewData, Plan, UserSkill } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { useAuth } from '../lib/auth'
 import { Badge, ErrorNote, Spinner } from '../components/ui'
@@ -153,6 +160,34 @@ export default function Overview() {
   const profile = useAsync<UserSkill[]>(() => get('/profile/skills'), [])
   const targets = useAsync<CareerTarget[]>(() => get('/career-targets'), [])
   const plans = useAsync<Plan[]>(() => get('/learning-plans'), [])
+  const engagement = useAsync<EngagementSummary>(() => get('/engagement/summary'), [])
+
+  const [goalEditing, setGoalEditing] = useState(false)
+  const [goalTargetInput, setGoalTargetInput] = useState(3)
+  const [goalNoteInput, setGoalNoteInput] = useState('')
+  const [goalSaving, setGoalSaving] = useState(false)
+
+  useEffect(() => {
+    if (engagement.data?.weekly_goal) {
+      setGoalTargetInput(engagement.data.weekly_goal.target_actions)
+      setGoalNoteInput(engagement.data.weekly_goal.focus_note ?? '')
+    }
+  }, [engagement.data?.weekly_goal])
+
+  const saveWeeklyGoal = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setGoalSaving(true)
+    try {
+      await put('/engagement/weekly-goal', {
+        target_actions: Math.max(1, Math.min(25, Number(goalTargetInput) || 3)),
+        focus_note: goalNoteInput.trim() || null,
+      })
+      setGoalEditing(false)
+      engagement.reload()
+    } finally {
+      setGoalSaving(false)
+    }
+  }
 
   const [chartView, setChartView] = useState<'demand' | 'movers'>('demand')
   const [activeBar, setActiveBar] = useState(0)
@@ -1050,6 +1085,12 @@ export default function Overview() {
                   {overview.data.summary.avg_skills_per_listing.toFixed(1)}
                 </b>
               </div>
+              <div className="flex items-center justify-between border-b border-line-subtle pb-2">
+                <span className="text-ink-muted">Active internships</span>
+                <b className="font-bold text-ink tabular-nums">
+                  {(overview.data.summary.active_internships ?? 0).toLocaleString()}
+                </b>
+              </div>
               <div className="flex items-center justify-between pb-1">
                 <span className="text-ink-muted">Window</span>
                 <span className="font-semibold text-ink tabular-nums">
@@ -1064,6 +1105,8 @@ export default function Overview() {
           <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
             {[
               { to: '/jobs', label: 'Jobs' },
+              { to: '/internships', label: 'Internships' },
+              { to: '/saved', label: 'Saved' },
               { to: '/roles', label: 'Roles' },
               { to: '/emerging', label: 'Emerging' },
               { to: '/relationships', label: 'Graph' },
@@ -1080,6 +1123,333 @@ export default function Overview() {
           </div>
         </motion.article>
       </div>
+
+      {/* Student Engagement, Weekly Goals, Personalized Opportunities & Progress History */}
+      {engagement.data && (
+        <section aria-label="Weekly goals and personalized opportunities" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {/* Weekly Goal + Progress Stats */}
+          <article className="hd-card flex flex-col lg:col-span-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[15.5px] font-bold tracking-[-0.02em] text-ink">Weekly learning goal</h2>
+                <p className="mt-0.5 text-[12px] text-ink-muted tabular-nums">
+                  Week of {engagement.data.weekly_goal.week_start}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGoalEditing((v) => !v)}
+                className="text-[12px] font-bold text-[var(--hd-ink-accent)] hover:underline underline-offset-[3px]"
+              >
+                {goalEditing ? 'Cancel' : 'Edit'}
+              </button>
+            </div>
+
+            {goalEditing ? (
+              <form onSubmit={saveWeeklyGoal} className="mt-4 space-y-3">
+                <label className="block">
+                  <span className="label">Target actions this week</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={25}
+                    className="input h-9 text-[13px]"
+                    value={goalTargetInput}
+                    onChange={(e) => setGoalTargetInput(Number(e.target.value))}
+                  />
+                </label>
+                <label className="block">
+                  <span className="label">Focus note (optional)</span>
+                  <input
+                    className="input h-9 text-[13px]"
+                    value={goalNoteInput}
+                    onChange={(e) => setGoalNoteInput(e.target.value)}
+                    placeholder="e.g. Finish SQL joins & apply to 2 interns"
+                  />
+                </label>
+                <button type="submit" className="ts-button ts-button-sm w-full" disabled={goalSaving}>
+                  {goalSaving ? 'Saving…' : 'Save weekly goal'}
+                </button>
+              </form>
+            ) : (
+              <>
+                <div className="mt-4 flex items-baseline justify-between gap-2 tabular-nums">
+                  <p className="text-[28px] font-extrabold leading-none text-ink">
+                    {engagement.data.weekly_goal.completed_this_week}
+                    <span className="text-[15px] font-semibold text-ink-muted">
+                      {' '}
+                      / {engagement.data.weekly_goal.target_actions} actions
+                    </span>
+                  </p>
+                  <Badge
+                    tone={
+                      engagement.data.weekly_goal.completed_this_week >=
+                      engagement.data.weekly_goal.target_actions
+                        ? 'green'
+                        : 'teal'
+                    }
+                  >
+                    {engagement.data.weekly_goal.completed_this_week >=
+                    engagement.data.weekly_goal.target_actions
+                      ? 'Goal met'
+                      : 'In progress'}
+                  </Badge>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-subtle">
+                  <div
+                    className="h-full rounded-full bg-status-pos transition-all duration-500"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        (engagement.data.weekly_goal.completed_this_week /
+                          Math.max(1, engagement.data.weekly_goal.target_actions)) *
+                          100,
+                      )}%`,
+                    }}
+                  />
+                </div>
+                {engagement.data.weekly_goal.focus_note && (
+                  <p className="mt-3 text-[12.5px] leading-relaxed text-ink-secondary">
+                    Focus: {engagement.data.weekly_goal.focus_note}
+                  </p>
+                )}
+              </>
+            )}
+
+            <div className="mt-5 grid grid-cols-3 gap-2 border-t border-line-subtle pt-4 text-center tabular-nums">
+              <div>
+                <p className="text-[18px] font-bold text-ink">{engagement.data.skills_summary.learned}</p>
+                <p className="text-[11px] text-ink-muted">Learned</p>
+              </div>
+              <div>
+                <p className="text-[18px] font-bold text-ink">{engagement.data.skills_summary.learning}</p>
+                <p className="text-[11px] text-ink-muted">Learning</p>
+              </div>
+              <div>
+                <p className="text-[18px] font-bold text-ink">
+                  {engagement.data.saved_summary.saved_internships +
+                    engagement.data.saved_summary.saved_jobs}
+                </p>
+                <p className="text-[11px] text-ink-muted">Saved</p>
+              </div>
+            </div>
+          </article>
+
+          {/* Reminders & Upcoming Deadlines */}
+          <article className="hd-card flex flex-col lg:col-span-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Bell size={15} className="text-[var(--hd-ink-accent)]" aria-hidden="true" />
+                <h2 className="text-[15.5px] font-bold tracking-[-0.02em] text-ink">Reminders & deadlines</h2>
+              </div>
+              <Link
+                to="/saved"
+                className="text-[12px] font-bold text-[var(--hd-ink-accent)] hover:underline underline-offset-[3px]"
+              >
+                Tracker
+              </Link>
+            </div>
+
+            {engagement.data.saved_summary.upcoming_deadlines.length > 0 && (
+              <div className="mt-4 space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-faint">
+                  Saved deadlines
+                </p>
+                {engagement.data.saved_summary.upcoming_deadlines.slice(0, 3).map((dl) => (
+                  <a
+                    key={dl.id}
+                    href={dl.application_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-line bg-subtle/40 px-3 py-2 text-xs transition-colors hover:border-line-strong"
+                  >
+                    <span className="min-w-0 truncate font-semibold text-ink">{dl.title}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-status-warn-ink tabular-nums">
+                      <CalendarClock size={12} aria-hidden="true" />
+                      {dl.days_left}d
+                    </span>
+                  </a>
+                ))}
+              </div>
+            )}
+
+            <ul className="mt-4 space-y-2.5">
+              {engagement.data.reminders.map((rem) => (
+                <li key={`${rem.kind}-${rem.title}`}>
+                  <Link
+                    to={rem.to}
+                    className="block rounded-xl border border-line bg-subtle/35 px-3 py-2.5 transition-colors hover:border-line-strong hover:bg-subtle/60"
+                  >
+                    <p className="flex items-center justify-between gap-2 text-[12.5px] font-semibold text-ink">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Target size={12} className="text-[var(--hd-ink-accent)]" aria-hidden="true" />
+                        {rem.title}
+                      </span>
+                      <ArrowUpRight size={12} className="shrink-0 text-ink-faint" aria-hidden="true" />
+                    </p>
+                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-muted">{rem.body}</p>
+                  </Link>
+                </li>
+              ))}
+              {engagement.data.reminders.length === 0 && (
+                <li className="text-xs text-ink-muted">You’re caught up for this week.</li>
+              )}
+            </ul>
+          </article>
+
+          {/* Progress History */}
+          <article className="hd-card flex flex-col lg:col-span-4">
+            <div className="flex items-center gap-2">
+              <History size={15} className="text-[var(--hd-ink-accent)]" aria-hidden="true" />
+              <h2 className="text-[15.5px] font-bold tracking-[-0.02em] text-ink">Recent progress</h2>
+            </div>
+
+            {engagement.data.progress_history.length === 0 ? (
+              <p className="mt-4 text-[12.5px] leading-relaxed text-ink-muted">
+                Every skill update, completed roadmap step, and saved opportunity is logged here automatically.
+              </p>
+            ) : (
+              <ul className="mt-4 divide-y divide-line-subtle">
+                {engagement.data.progress_history.slice(0, 6).map((ev) => (
+                  <li key={ev.id} className="py-2 first:pt-0 last:pb-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate text-[12.5px] font-semibold text-ink">
+                        {ev.skill_name}
+                      </span>
+                      <span className="shrink-0 text-[10.5px] text-ink-faint tabular-nums">
+                        {ev.created_at ? new Date(ev.created_at).toLocaleDateString() : ''}
+                      </span>
+                    </div>
+                    <p className="truncate text-[11.5px] text-ink-muted">
+                      {ev.event_type.replace(/_/g, ' ')}
+                      {ev.detail ? ` · ${ev.detail}` : ''}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+
+          {/* Recommended Internships (grounded) */}
+          <article className="hd-card flex flex-col lg:col-span-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Laptop size={15} className="text-[var(--hd-ink-accent)]" aria-hidden="true" />
+                <div>
+                  <h2 className="text-[15.5px] font-bold tracking-[-0.02em] text-ink">
+                    Recommended internships
+                  </h2>
+                  <p className="text-[12px] text-ink-muted">Matched from your saved skills & preferred role</p>
+                </div>
+              </div>
+              <Link
+                to="/internships"
+                className="text-[12px] font-bold text-[var(--hd-ink-accent)] hover:underline underline-offset-[3px]"
+              >
+                View all
+              </Link>
+            </div>
+
+            {engagement.data.matching_internships.length === 0 ? (
+              <div className="mt-4 rounded-xl border border-line bg-subtle/35 p-4 text-[12.5px] text-ink-muted">
+                No matching live internships synced yet. Visit{' '}
+                <Link to="/internships" className="font-semibold text-[var(--hd-ink-accent)] hover:underline">
+                  Internships
+                </Link>{' '}
+                to browse verified public feeds once synced.
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {engagement.data.matching_internships.map((rec) => (
+                  <li key={rec.id} className="rounded-xl border border-line bg-subtle/35 p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-semibold text-ink">{rec.title}</p>
+                        <p className="text-[11.5px] text-ink-muted">
+                          {rec.company ?? 'Employer unlisted'} · {rec.location ?? rec.work_mode}
+                        </p>
+                      </div>
+                      <a
+                        href={rec.application_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 text-[12px] font-semibold text-[var(--hd-ink-accent)] hover:underline"
+                      >
+                        Apply
+                      </a>
+                    </div>
+                    <p className="mt-1.5 text-[11.5px] text-ink-secondary">{rec.match_reason}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+
+          {/* Recommended Jobs (grounded) */}
+          <article className="hd-card flex flex-col lg:col-span-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <BriefcaseBusiness size={15} className="text-[var(--hd-ink-accent)]" aria-hidden="true" />
+                <div>
+                  <h2 className="text-[15.5px] font-bold tracking-[-0.02em] text-ink">
+                    Recommended jobs
+                  </h2>
+                  <p className="text-[12px] text-ink-muted">Ranked by skill overlap across stored listings</p>
+                </div>
+              </div>
+              <Link
+                to="/jobs"
+                className="text-[12px] font-bold text-[var(--hd-ink-accent)] hover:underline underline-offset-[3px]"
+              >
+                View all
+              </Link>
+            </div>
+
+            {engagement.data.matching_jobs.length === 0 ? (
+              <div className="mt-4 rounded-xl border border-line bg-subtle/35 p-4 text-[12.5px] text-ink-muted">
+                Add skills in{' '}
+                <Link to="/settings" className="font-semibold text-[var(--hd-ink-accent)] hover:underline">
+                  Profile & settings
+                </Link>{' '}
+                to surface personalized job matches with explanations.
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {engagement.data.matching_jobs.map((job) => (
+                  <li key={job.id} className="rounded-xl border border-line bg-subtle/35 p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-semibold text-ink">{job.title}</p>
+                        <p className="text-[11.5px] text-ink-muted">
+                          {job.company ?? 'Company unlisted'} · {job.location ?? 'Location unlisted'}
+                          {job.is_sample ? ' · Sample' : ''}
+                        </p>
+                      </div>
+                      <Link
+                        to={`/jobs?search=${encodeURIComponent(job.title)}`}
+                        className="shrink-0 text-[12px] font-semibold text-[var(--hd-ink-accent)] hover:underline"
+                      >
+                        Inspect
+                      </Link>
+                    </div>
+                    <p className="mt-1.5 text-[11.5px] text-ink-secondary">{job.match_reason}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="mt-auto flex items-center justify-between border-t border-line-subtle pt-3 text-[11.5px] text-ink-muted">
+              <span className="inline-flex items-center gap-1">
+                <Bookmark size={12} aria-hidden="true" />
+                {engagement.data.saved_summary.applied_count} applied / interviewing
+              </span>
+              <Link to="/saved" className="font-semibold text-[var(--hd-ink-accent)] hover:underline">
+                Open tracker
+              </Link>
+            </div>
+          </article>
+        </section>
+      )}
     </div>
   )
 }

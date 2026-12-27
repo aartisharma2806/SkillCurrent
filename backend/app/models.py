@@ -300,3 +300,101 @@ class IngestionRun(Base, TimestampMixin):
     skills_extracted: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     error: Mapped[str | None] = mapped_column(Text)
     details: Mapped[str | None] = mapped_column(Text)
+
+
+class Internship(Base, TimestampMixin):
+    __tablename__ = "internships"
+    __table_args__ = (
+        UniqueConstraint("source_id", "external_id", name="uq_internship_source_external"),
+        Index("ix_internship_status", "status"),
+        Index("ix_internship_category", "category"),
+        Index("ix_internship_deadline", "deadline"),
+        Index("ix_internship_work_mode", "work_mode"),
+        Index("ix_internship_posted_at", "posted_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("job_sources.id", ondelete="CASCADE"), nullable=False)
+    external_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    source_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    company: Mapped[str | None] = mapped_column(String(160))
+    company_logo: Mapped[str | None] = mapped_column(String(500))
+    category: Mapped[str] = mapped_column(String(80), default="Other", nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    skills_json: Mapped[str | None] = mapped_column(Text)
+    eligibility: Mapped[str | None] = mapped_column(String(240))
+    is_paid: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    stipend_text: Mapped[str | None] = mapped_column(String(160))
+    stipend_min: Mapped[float | None] = mapped_column(Float, nullable=True)
+    stipend_max: Mapped[float | None] = mapped_column(Float, nullable=True)
+    stipend_currency: Mapped[str | None] = mapped_column(String(12))
+    duration: Mapped[str | None] = mapped_column(String(120))
+    start_date: Mapped[str | None] = mapped_column(String(80))
+    deadline: Mapped[date | None] = mapped_column(Date, nullable=True)
+    posted_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    work_mode: Mapped[str] = mapped_column(String(20), default="unknown", nullable=False)
+    location: Mapped[str | None] = mapped_column(String(200))
+    application_url: Mapped[str] = mapped_column(String(600), nullable=False)
+    first_discovered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    last_verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
+    is_sample: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+
+    source: Mapped[JobSource] = relationship()
+    saved_entries: Mapped[list["SavedInternship"]] = relationship(
+        back_populates="internship", cascade="all, delete-orphan"
+    )
+
+
+class SavedInternship(Base, TimestampMixin):
+    __tablename__ = "saved_internships"
+    __table_args__ = (UniqueConstraint("user_id", "internship_id", name="uq_saved_user_internship"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    internship_id: Mapped[int] = mapped_column(ForeignKey("internships.id", ondelete="CASCADE"), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="saved", nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    internship: Mapped[Internship] = relationship(back_populates="saved_entries")
+
+
+class SavedJob(Base, TimestampMixin):
+    __tablename__ = "saved_jobs"
+    __table_args__ = (UniqueConstraint("user_id", "job_id", name="uq_saved_user_job"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    job_id: Mapped[int] = mapped_column(ForeignKey("job_listings.id", ondelete="CASCADE"), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="saved", nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    job: Mapped[JobListing] = relationship()
+
+
+class WeeklyGoal(Base, TimestampMixin):
+    __tablename__ = "weekly_goals"
+    __table_args__ = (UniqueConstraint("user_id", "week_start", name="uq_user_week_goal"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    week_start: Mapped[date] = mapped_column(Date, nullable=False)
+    target_actions: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    focus_note: Mapped[str | None] = mapped_column(String(280))
+
+
+class SkillProgressEvent(Base):
+    __tablename__ = "skill_progress_events"
+    __table_args__ = (Index("ix_progress_user_created", "user_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    skill_id: Mapped[int | None] = mapped_column(ForeignKey("skills.id", ondelete="SET NULL"), nullable=True)
+    skill_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    detail: Mapped[str | None] = mapped_column(String(280))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

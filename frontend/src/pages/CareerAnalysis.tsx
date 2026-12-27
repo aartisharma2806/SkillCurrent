@@ -159,7 +159,7 @@ export default function CareerAnalysis() {
                 <div className="mt-4 space-y-2.5">
                   <p className="text-xs font-medium text-ink-muted">Most frequent requirements</p>
                   {currentRole.top_skills.slice(0, 6).map((skill) => (
-                    <div key={skill.skill_id} className="grid grid-cols-[120px_minmax(0,1fr)_38px] items-center gap-2.5">
+                    <div key={skill.skill_id} className="grid grid-cols-[minmax(84px,120px)_minmax(0,1fr)_38px] items-center gap-2.5">
                       <span className="truncate text-[13px] text-ink">{skill.skill_name}</span>
                       <ProgressBar value={skill.frequency} height="h-1.5" />
                       <span className="text-right text-xs text-ink-muted tabular-nums">

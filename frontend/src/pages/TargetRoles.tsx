@@ -128,7 +128,7 @@ export default function TargetRoles() {
                   {role.top_skills.slice(0, 6).map((skill) => (
                     <div
                       key={skill.skill_id}
-                      className="grid grid-cols-[118px_minmax(0,1fr)_36px] items-center gap-2.5"
+                      className="grid grid-cols-[minmax(84px,118px)_minmax(0,1fr)_36px] items-center gap-2.5"
                     >
                       <span className="truncate text-[13px] text-ink">{skill.skill_name}</span>
                       <ProgressBar value={skill.frequency} height="h-1.5" />
@@ -164,7 +164,7 @@ export default function TargetRoles() {
                     <CardHeader title="Shared requirements" subtitle="Skills appearing across all selected roles" />
                     <div className="max-h-80 overflow-x-auto overflow-y-auto">
                       <table className="w-full min-w-[420px] border-collapse">
-                        <thead className="sticky top-0 bg-surface shadow-[0_1px_0_#DFE3E8]">
+                        <thead className="sticky top-0 border-b border-line bg-surface">
                           <tr>
                             <th className="th">Skill</th>
                             {compare.roles.map((role) => (

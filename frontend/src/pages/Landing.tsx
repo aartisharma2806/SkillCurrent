@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react'
 import { Brand } from '../components/Brand'
 import { CipherReveal } from '../components/CipherReveal'
 import { CountUp } from '../components/CountUp'
@@ -29,9 +29,10 @@ const WORKFLOW_STEPS = [
   {
     index: '01',
     title: 'Discover',
-    description: 'Read real skill demand and rising shifts across stored job listings.',
+    description: 'Track in-demand skills, rising shifts, real jobs, and verified internships in one place.',
     links: [
       { to: '/jobs', label: 'Jobs' },
+      { to: '/internships', label: 'Internships' },
       { to: '/demand', label: 'Demand' },
       { to: '/emerging', label: 'Emerging' },
     ],
@@ -39,7 +40,7 @@ const WORKFLOW_STEPS = [
   {
     index: '02',
     title: 'Analyze',
-    description: 'Compare target roles and measure exactly which required skills are missing.',
+    description: 'Compare target roles and measure exactly which required skills you cover or miss.',
     links: [
       { to: '/relationships', label: 'Relationships' },
       { to: '/career', label: 'Gap analysis' },
@@ -49,10 +50,11 @@ const WORKFLOW_STEPS = [
   {
     index: '03',
     title: 'Develop',
-    description: 'Turn ranked gaps into an ordered study roadmap with saved progress.',
+    description: 'Follow an ordered study roadmap, set weekly goals, and track saved applications.',
     links: [
       { to: '/planner', label: 'Roadmap' },
       { to: '/plans', label: 'Saved plans' },
+      { to: '/saved', label: 'Tracker' },
       { to: '/sources', label: 'Sources' },
     ],
   },
@@ -60,6 +62,7 @@ const WORKFLOW_STEPS = [
 
 export default function Landing() {
   const { user } = useAuth()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const stats = useAsync<PublicStats>(() => get('/public/stats'), [])
   const statsReload = stats.reload
   const retryCountRef = useRef(0)
@@ -125,6 +128,13 @@ export default function Landing() {
                 transition={{ duration: 0.55, type: 'spring' }}
               />
             </Link>
+            <Link to="/internships" className="whitespace-nowrap transition-colors hover:text-white">
+              <RandomLetterSwap
+                label="Internships"
+                staggerDuration={0.022}
+                transition={{ duration: 0.55, type: 'spring' }}
+              />
+            </Link>
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
@@ -136,7 +146,7 @@ export default function Landing() {
               <>
                 <Link
                   to="/login"
-                  className="whitespace-nowrap rounded-lg px-2.5 py-2 text-[13.5px] font-medium text-[#CBD5E1] transition-colors hover:bg-white/[0.06] hover:text-white sm:px-3"
+                  className="hidden whitespace-nowrap rounded-lg px-2.5 py-2 text-[13.5px] font-medium text-[#CBD5E1] transition-colors hover:bg-white/[0.06] hover:text-white sm:inline-flex sm:px-3"
                 >
                   <RandomLetterSwap
                     label="Sign in"
@@ -149,8 +159,63 @@ export default function Landing() {
                 </LiquidGlassButton>
               </>
             )}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="grid h-9 w-9 place-items-center rounded-lg border border-white/[0.12] bg-white/[0.04] text-[#E2E8F0] transition-colors hover:bg-white/[0.08] md:hidden"
+            >
+              {mobileMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+            </button>
           </div>
         </div>
+        {mobileMenuOpen && (
+          <nav
+            aria-label="Mobile navigation"
+            className="border-t border-white/[0.08] bg-[#07111F]/95 px-4 pb-5 pt-3 backdrop-blur-xl md:hidden"
+          >
+            <div className="flex flex-col gap-1 text-[14.5px] font-medium text-[#CBD5E1]">
+              <a
+                href="#platform"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 hover:bg-white/[0.06] hover:text-white"
+              >
+                How it works
+              </a>
+              <a
+                href="#analyze"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 hover:bg-white/[0.06] hover:text-white"
+              >
+                Gap analysis
+              </a>
+              <Link
+                to="/jobs"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 hover:bg-white/[0.06] hover:text-white"
+              >
+                Explore jobs
+              </Link>
+              <Link
+                to="/internships"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 hover:bg-white/[0.06] hover:text-white"
+              >
+                Internships
+              </Link>
+              {!user && (
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="mt-1 rounded-lg border border-white/[0.12] px-3 py-2.5 text-center text-white hover:bg-white/[0.06]"
+                >
+                  Sign in
+                </Link>
+              )}
+            </div>
+          </nav>
+        )}
         <ScrollProgressRail />
       </header>
 
@@ -177,8 +242,8 @@ export default function Landing() {
                   />
                 </h1>
 
-                <p className="mt-5 max-w-[42ch] text-[16px] leading-[1.65] text-[#94A3B8] sm:text-[17px]">
-                  Measure where you stand against real listings and follow an ordered learning roadmap.
+                <p className="mt-5 max-w-[46ch] text-[16px] leading-[1.65] text-[#94A3B8] sm:text-[17px]">
+                  Identify in-demand skills, compare yourself against target roles, follow a clear learning roadmap, and discover real jobs and internships.
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3.5">
@@ -186,8 +251,8 @@ export default function Landing() {
                     {startLabel}
                     <ArrowRight size={16} aria-hidden="true" />
                   </LiquidGlassButton>
-                  <LiquidGlassButton href="#analyze" size="lg" variant="glass">
-                    Preview analysis
+                  <LiquidGlassButton to="/internships" size="lg" variant="glass">
+                    Explore internships
                   </LiquidGlassButton>
                 </div>
               </div>
@@ -226,10 +291,16 @@ export default function Landing() {
                 </div>
               </div>
               {summary && (
-                <p className="mt-5 text-[11.5px] text-[#7C8DA6] tabular-nums">
+                <p className="mt-5 text-[11.5px] leading-relaxed text-[#7C8DA6] tabular-nums">
                   {summary.sample_listings.toLocaleString()} labelled synthetic sample ·{' '}
                   {summary.real_listings.toLocaleString()} imported listings
+                  {(summary.active_internships ?? 0) > 0
+                    ? ` · ${summary.active_internships?.toLocaleString()} active real internships`
+                    : ''}
                   {summary.earliest_listing ? ` · ${summary.earliest_listing} – ${summary.latest_listing}` : ''}
+                  {summary.last_update
+                    ? ` · updated ${new Date(summary.last_update).toLocaleDateString()}`
+                    : ''}
                 </p>
               )}
               {stats.error && (
@@ -374,8 +445,8 @@ export default function Landing() {
                   </LiquidGlassButton>
                 )}
               </div>
-              <p className="mt-7 text-xs text-[#7C8DA6]">
-                Labelled sample &amp; imported CSV data · Honest match scoring · No job-board scraping.
+              <p className="mt-7 text-xs leading-relaxed text-[#7C8DA6]">
+                Transparent sample &amp; imported sources · Verified public internship APIs · Honest match scoring · No scraping.
               </p>
             </div>
           </div>
@@ -392,6 +463,8 @@ export default function Landing() {
 
           <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Footer">
             <Link to="/jobs" className="hover:text-white">Jobs</Link>
+            <Link to="/internships" className="hover:text-white">Internships</Link>
+            <Link to="/saved" className="hover:text-white">Saved</Link>
             <Link to="/demand" className="hover:text-white">Demand</Link>
             <Link to="/emerging" className="hover:text-white">Emerging</Link>
             <Link to="/relationships" className="hover:text-white">Relationships</Link>

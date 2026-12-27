@@ -112,6 +112,9 @@ export type Overview = {
     real_listings: number
     avg_skills_per_listing: number
     data_kind: string
+    active_internships?: number
+    internship_sources?: number
+    internship_last_verified_at?: string | null
   }
   sample_size: number
   date_range: { from: string | null; to: string | null }
@@ -130,6 +133,11 @@ export type Overview = {
 
 export type PublicStats = {
   summary: Overview['summary']
+  internships?: {
+    active_internships: number
+    internship_sources: number
+    last_verified_at: string | null
+  }
   top_skills: { skill_name: string; demand_percentage: number; count: number }[]
   emerging: { skill_name: string; change_pp: number; status: string }[]
   categories: { name: string; count: number }[]
@@ -349,4 +357,178 @@ export type Comparison = {
   shared_skills: { skill_name: string; frequencies: Record<string, number> }[]
   unique_skills: Record<string, { skill_name: string; frequency: number; listing_count: number }[]>
   methodology: string
+}
+
+export type ApplicationStatus =
+  | 'saved'
+  | 'planning'
+  | 'applied'
+  | 'interviewing'
+  | 'rejected'
+  | 'accepted'
+
+export type Internship = {
+  id: number
+  title: string
+  company: string | null
+  company_logo: string | null
+  category: string
+  skills: string[]
+  eligibility: string | null
+  is_paid: boolean | null
+  stipend_text: string | null
+  stipend_min: number | null
+  stipend_max: number | null
+  stipend_currency: string | null
+  duration: string | null
+  start_date: string | null
+  deadline: string | null
+  posted_at: string | null
+  work_mode: 'remote' | 'hybrid' | 'on-site' | 'unknown' | string
+  location: string | null
+  application_url: string
+  source_name: string
+  first_discovered_at: string
+  last_verified_at: string
+  status: 'active' | 'expired' | 'closed' | string
+  is_sample: boolean
+  saved_status: ApplicationStatus | null
+  saved_notes: string | null
+  applied_at: string | null
+  matched_skills: string[]
+  match_reason: string | null
+}
+
+export type InternshipDetail = Internship & {
+  description: string
+}
+
+export type InternshipFilters = {
+  categories: string[]
+  locations: string[]
+  work_modes: string[]
+  eligibilities: string[]
+  durations: string[]
+  skills: string[]
+  sources: string[]
+  active_internships: number
+  internship_sources: number
+  last_verified_at: string | null
+}
+
+export type SavedJobItem = {
+  id: number
+  title: string
+  company: string | null
+  location: string | null
+  role: string | null
+  posted_at: string | null
+  source_url: string | null
+  source_name: string
+  is_sample: boolean
+  skills: string[]
+  saved_status: ApplicationStatus
+  saved_notes: string | null
+  applied_at: string | null
+}
+
+export type EngagementSummary = {
+  skills_summary: {
+    total: number
+    learned: number
+    learning: number
+    by_level: Record<string, number>
+  }
+  readiness: {
+    target_role: string | null
+    coverage_score: number | null
+    last_analyzed_at: string | null
+    remaining_priority_skills: {
+      skill_id: number
+      skill_name: string
+      priority: string
+      gap_level: string
+      explanation: string
+    }[]
+  }
+  roadmap_progress: {
+    active_plans: number
+    todo: number
+    in_progress: number
+    completed: number
+    total_items: number
+    progress_pct: number
+  }
+  weekly_goal: {
+    week_start: string
+    target_actions: number
+    completed_this_week: number
+    focus_note: string | null
+  }
+  progress_history: {
+    id: number
+    skill_name: string
+    event_type: string
+    detail: string | null
+    created_at: string | null
+  }[]
+  matching_jobs: {
+    id: number
+    title: string
+    company: string | null
+    location: string | null
+    role: string | null
+    is_sample: boolean
+    source_name: string
+    source_url: string | null
+    matched_skills: string[]
+    total_skills: number
+    match_reason: string
+  }[]
+  matching_internships: {
+    id: number
+    title: string
+    company: string | null
+    category: string
+    location: string | null
+    work_mode: string
+    deadline: string | null
+    application_url: string
+    source_name: string
+    matched_skills: string[]
+    match_reason: string
+    saved_status: ApplicationStatus | null
+  }[]
+  newly_discovered_internships: {
+    id: number
+    title: string
+    company: string | null
+    category: string
+    location: string | null
+    work_mode: string
+    deadline: string | null
+    first_discovered_at: string | null
+    saved_status: ApplicationStatus | null
+  }[]
+  saved_summary: {
+    saved_internships: number
+    saved_jobs: number
+    applied_count: number
+    by_status: Record<string, number>
+    upcoming_deadlines: {
+      id: number
+      title: string
+      company: string | null
+      deadline: string
+      days_left: number
+      saved_status: ApplicationStatus
+      application_url: string
+    }[]
+  }
+  reminders: {
+    kind: string
+    title: string
+    body: string
+    to: string
+  }[]
 }
