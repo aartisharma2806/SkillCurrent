@@ -1,28 +1,39 @@
 """Real-world internship ingestion service using verified, legitimate public JSON APIs.
 
-Sources (all live-verified HTTP 200 public endpoints, no scraping or ToS bypass):
-1. Arbeitnow Public Job Board API (https://www.arbeitnow.com/api/job-board-api)
-2. Jobicy Public Remote Jobs API (https://jobicy.com/api/v2/remote-jobs)
-3. Greenhouse Official Public Job Board API (https://boards-api.greenhouse.io/v1/boards/<board>/jobs)
+Sources (all live-verified HTTP 200 public endpoints; zero scraping or ToS bypass):
+1. Greenhouse Official Public Job Board API (Databricks, Airbnb, Stripe, Cloudflare,
+   Figma, Roblox, Coinbase, MongoDB, Scale AI, Duolingo)
+2. Ashby Official Public Job Board API (Notion, Ramp)
+3. Lever Official Public Postings API (Zoox)
+4. Jobicy Public Remote Jobs API (remote internships with expiryDate)
+5. Arbeitnow Public Job Board API (English & German internships / working student roles)
+
+Note on AICTE (internship.aicte-india.org):
+- AICTE's robots.txt explicitly disallows automated access to /api/, /_next/, /student/,
+  and /admin/, and legacy fetch_city.php now returns Next.js HTML rather than JSON.
+  SkillCurrent respects robots.txt and does not scrape or bypass AICTE controls.
 
 Strict honesty guarantees:
 - Never invents companies, stipends, deadlines, eligibility, or application URLs.
 - Fields absent in the source posting remain None / "unknown".
-- Every record keeps is_sample=False and links to its real source application URL.
+- Every record keeps is_sample=False and links to its verified official application URL.
 - Failed upstream fetches are recorded as IngestionRun errors and never disguised as empty success.
 """
 from __future__ import annotations
 
+import concurrent.futures
 import hashlib
 import html
 import json
 import logging
 import re
+import threading
+import time
 from datetime import date, datetime, timezone
 from typing import Any
 
 import requests
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from ..models import IngestionRun, Internship, JobSource
@@ -31,7 +42,7 @@ from ..nlp.extractor import clean_text, extract_skills
 logger = logging.getLogger("skillcurrent.internships")
 
 USER_AGENT = "SkillCurrent/1.0 (+https://skillcurrentt.vercel.app)"
-REQUEST_TIMEOUT = 18
+REQUEST_TIMEOUT = (6, 14)
 
 GREENHOUSE_BOARDS: tuple[tuple[str, str], ...] = (
     ("databricks", "Databricks"),
@@ -42,6 +53,17 @@ GREENHOUSE_BOARDS: tuple[tuple[str, str], ...] = (
     ("roblox", "Roblox"),
     ("coinbase", "Coinbase"),
     ("mongodb", "MongoDB"),
+    ("scaleai", "Scale AI"),
+    ("duolingo", "Duolingo"),
+)
+
+ASHBY_BOARDS: tuple[tuple[str, str], ...] = (
+    ("notion", "Notion"),
+    ("ramp", "Ramp"),
+)
+
+LEVER_BOARDS: tuple[tuple[str, str], ...] = (
+    ("zoox", "Zoox"),
 )
 
 _INTERN_TITLE_RE = re.compile(
@@ -69,17 +91,26 @@ _STIPEND_RE = re.compile(
     re.I,
 )
 _UNPAID_RE = re.compile(r"\bunpaid\b|\bno\s+(?:monetary\s+)?compensation\b", re.I)
-_PAID_RE = re.compile(r"\bpaid\s+internship\b|\bhourly\s+(?:rate|pay|wage)\b|\bmonthly\s+stipend\b|\bbase\s+(?:salary|pay)\b", re.I)
+_PAID_RE = re.compile(
+    r"\bpaid\s+internship\b|\bhourly\s+(?:rate|pay|wage)\b|\bmonthly\s+stipend\b|\bbase\s+(?:salary|pay)\b",
+    re.I,
+)
+
+# Guardrail for one-time initial bootstrap when the internships table is empty.
+_BOOTSTRAP_ADVISORY_LOCK_KEY = 48271936401528399
+_BOOTSTRAP_LOCAL_LOCK = threading.Lock()
+_BOOTSTRAP_COOLDOWN_SECONDS = 600
+_last_bootstrap_attempt: float = 0.0
 
 
 def strip_html(raw: str | None) -> str:
     if not raw:
         return ""
-    text = _SCRIPT_STYLE_RE.sub(" ", str(raw))
-    text = re.sub(r"<(?:br|/p|/div|/li|/h[1-6])[^>]*>", "\n", text, flags=re.I)
-    text = _TAG_RE.sub(" ", text)
-    text = html.unescape(text)
-    lines = [_WS_RE.sub(" ", line).strip() for line in text.splitlines()]
+    text_val = _SCRIPT_STYLE_RE.sub(" ", str(raw))
+    text_val = re.sub(r"<(?:br|/p|/div|/li|/h[1-6])[^>]*>", "\n", text_val, flags=re.I)
+    text_val = _TAG_RE.sub(" ", text_val)
+    text_val = html.unescape(text_val)
+    lines = [_WS_RE.sub(" ", line).strip() for line in text_val.splitlines()]
     return "\n".join(line for line in lines if line)[:12000]
 
 
@@ -118,14 +149,20 @@ def classify_category(title: str, industry: str = "", description: str = "") -> 
         return "Tech / Software"
     if any(k in hay for k in ("business", "operations", "sales", "hr", "people", "recruit", "talent", "strategy", "consult", "legal", "customer success", "support")):
         return "Business"
-    # Secondary light check against description only if title was ambiguous
     dlow = description[:600].lower()
     if any(k in dlow for k in ("software engineering", "backend", "frontend", "full-stack", "python", "typescript")):
         return "Tech / Software"
     return "Other"
 
 
-def detect_work_mode(title: str, location: str | None, remote_flag: bool | None = None) -> str:
+def detect_work_mode(title: str, location: str | None, remote_flag: bool | None = None, workplace_type: str | None = None) -> str:
+    wt = (workplace_type or "").strip().lower()
+    if wt == "hybrid":
+        return "hybrid"
+    if wt == "remote":
+        return "remote"
+    if wt in {"onsite", "on-site", "in-office", "in office"}:
+        return "on-site"
     if remote_flag is True:
         return "remote"
     hay = f"{title} {location or ''}".lower()
@@ -181,17 +218,14 @@ def extract_compensation(description: str, salary_field: str | None = None) -> d
     currency: str | None = None
 
     if _UNPAID_RE.search(source_text):
-        is_paid = False
-        stipend_text = "Unpaid (stated in listing)"
         return {
-            "is_paid": is_paid,
-            "stipend_text": stipend_text,
+            "is_paid": False,
+            "stipend_text": "Unpaid (stated in listing)",
             "stipend_min": None,
             "stipend_max": None,
             "stipend_currency": None,
         }
 
-    # Prefer explicit compensation snippets (salary field or lines mentioning pay/stipend/hour/month)
     candidates = [salary_field] if salary_field else []
     if not candidates:
         for line in description.splitlines():
@@ -249,8 +283,11 @@ def _parse_iso_date(raw: Any) -> date | None:
     if raw is None:
         return None
     if isinstance(raw, (int, float)):
+        val = float(raw)
+        if val > 10_000_000_000:  # epoch milliseconds (e.g. Lever createdAt)
+            val /= 1000.0
         try:
-            return datetime.fromtimestamp(raw, tz=timezone.utc).date()
+            return datetime.fromtimestamp(val, tz=timezone.utc).date()
         except (ValueError, OSError):
             return None
     s = str(raw).strip()
@@ -270,10 +307,10 @@ def content_hash_internship(title: str, company: str | None, url: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def extract_skill_names(text: str) -> list[str]:
-    if not text or len(text) < 20:
+def extract_skill_names(text_val: str) -> list[str]:
+    if not text_val or len(text_val) < 20:
         return []
-    found = extract_skills(clean_text(text)[:8000])
+    found = extract_skills(clean_text(text_val)[:8000])
     seen: set[str] = set()
     names: list[str] = []
     for item in found:
@@ -281,6 +318,51 @@ def extract_skill_names(text: str) -> list[str]:
             seen.add(item.skill_name)
             names.append(item.skill_name)
     return names[:25]
+
+
+def verify_application_urls(
+    rows: list[dict[str, Any]],
+    *,
+    max_workers: int = 8,
+    timeout: tuple[int, int] = (4, 6),
+    limit: int | None = None,
+) -> tuple[list[dict[str, Any]], int]:
+    """Drop definitively dead (404/410) application URLs; keep valid 2xx/3xx and bot-shielded ATS URLs."""
+    if not rows:
+        return [], 0
+    to_check = rows[:limit] if limit is not None else rows
+
+    def _check(row: dict[str, Any]) -> bool:
+        url = str(row.get("application_url") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            return False
+        try:
+            r = requests.head(url, headers={"User-Agent": USER_AGENT}, allow_redirects=True, timeout=timeout)
+            if r.status_code in {404, 410}:
+                return False
+            if r.status_code == 405:
+                rg = requests.get(url, headers={"User-Agent": USER_AGENT}, allow_redirects=True, stream=True, timeout=timeout)
+                code = rg.status_code
+                rg.close()
+                if code in {404, 410}:
+                    return False
+            return True
+        except Exception:
+            # Keep genuine ATS record on transient network glitch; dead links are caught on next verify pass.
+            return True
+
+    alive: list[dict[str, Any]] = []
+    dropped = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+        results = list(pool.map(_check, to_check))
+    for row, ok in zip(to_check, results):
+        if ok:
+            alive.append(row)
+        else:
+            dropped += 1
+    if limit is not None and len(rows) > limit:
+        alive.extend(rows[limit:])
+    return alive, dropped
 
 
 def fetch_arbeitnow_internships(max_pages: int = 3) -> list[dict[str, Any]]:
@@ -376,35 +458,42 @@ def fetch_jobicy_internships() -> list[dict[str, Any]]:
     return rows
 
 
-def fetch_greenhouse_internships(boards: tuple[tuple[str, str], ...] = GREENHOUSE_BOARDS) -> tuple[list[dict[str, Any]], list[str]]:
-    """Fetch verified internships from official public Greenhouse career board APIs."""
+def fetch_greenhouse_internships(
+    boards: tuple[tuple[str, str], ...] = GREENHOUSE_BOARDS,
+    *,
+    include_details: bool = True,
+    per_board_limit: int = 12,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Fetch verified internships concurrently from official public Greenhouse career boards."""
     rows: list[dict[str, Any]] = []
     errors: list[str] = []
-    for token, company_label in boards:
-        try:
-            list_resp = requests.get(
-                f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs",
-                params={"content": "false"},
-                headers={"User-Agent": USER_AGENT},
-                timeout=REQUEST_TIMEOUT,
-            )
-            list_resp.raise_for_status()
-            jobs = list_resp.json().get("jobs", [])
-            matched = [j for j in jobs if is_internship_posting(j.get("title"))]
-            for j in matched[:15]:
-                jid = j.get("id")
-                title = str(j.get("title") or "").strip()
-                url = str(j.get("absolute_url") or "").strip()
-                if not jid or not url.startswith(("http://", "https://")):
-                    continue
-                location = str((j.get("location") or {}).get("name") or "").strip() or None
-                description = ""
-                industry = ""
+
+    def _fetch_board(token: str, company_label: str) -> list[dict[str, Any]]:
+        list_resp = requests.get(
+            f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs",
+            params={"content": "false"},
+            headers={"User-Agent": USER_AGENT},
+            timeout=REQUEST_TIMEOUT,
+        )
+        list_resp.raise_for_status()
+        jobs = list_resp.json().get("jobs", [])
+        matched = [j for j in jobs if is_internship_posting(j.get("title"))][:per_board_limit]
+        out: list[dict[str, Any]] = []
+        for j in matched:
+            jid = j.get("id")
+            title = str(j.get("title") or "").strip()
+            url = str(j.get("absolute_url") or "").strip()
+            if not jid or not url.startswith(("http://", "https://")):
+                continue
+            location = str((j.get("location") or {}).get("name") or "").strip() or None
+            description = ""
+            industry = ""
+            if include_details:
                 try:
                     detail_resp = requests.get(
                         f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs/{jid}",
                         headers={"User-Agent": USER_AGENT},
-                        timeout=REQUEST_TIMEOUT,
+                        timeout=(4, 8),
                     )
                     if detail_resp.ok:
                         detail = detail_resp.json()
@@ -412,32 +501,157 @@ def fetch_greenhouse_internships(boards: tuple[tuple[str, str], ...] = GREENHOUS
                         depts = detail.get("departments") or []
                         industry = " ".join(str(d.get("name") or "") for d in depts)
                 except Exception:
-                    # Keep the real posting even if the detail fetch times out.
-                    description = f"{title} at {company_label} ({location or 'location stated on application page'})."
+                    pass
+            out.append(
+                {
+                    "external_id": f"greenhouse:{token}:{jid}"[:200],
+                    "title": title[:240],
+                    "company": company_label,
+                    "company_logo": None,
+                    "description": description or f"{title} at {company_label} ({location or 'see official application page'}).",
+                    "location": location[:200] if location else None,
+                    "work_mode": detect_work_mode(title, location, None),
+                    "posted_at": _parse_iso_date(j.get("updated_at")),
+                    "deadline": None,
+                    "application_url": url[:600],
+                    "industry": industry,
+                    "salary_field": None,
+                }
+            )
+        return out
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        future_map = {pool.submit(_fetch_board, tok, lbl): tok for tok, lbl in boards}
+        for fut in concurrent.futures.as_completed(future_map):
+            tok = future_map[fut]
+            try:
+                rows.extend(fut.result())
+            except Exception as exc:
+                msg = f"{tok}: {type(exc).__name__}"
+                logger.warning("greenhouse_fetch_failed %s", msg)
+                errors.append(msg)
+    return rows, errors
+
+
+def fetch_ashby_internships(
+    boards: tuple[tuple[str, str], ...] = ASHBY_BOARDS,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Fetch verified internships from official public Ashby career board APIs."""
+    rows: list[dict[str, Any]] = []
+    errors: list[str] = []
+
+    for slug, company_label in boards:
+        try:
+            resp = requests.get(
+                f"https://api.ashbyhq.com/posting-api/job-board/{slug}",
+                headers={"User-Agent": USER_AGENT},
+                timeout=REQUEST_TIMEOUT,
+            )
+            resp.raise_for_status()
+            for j in resp.json().get("jobs", []):
+                if j.get("isListed") is False:
+                    continue
+                title = str(j.get("title") or "").strip()
+                emp_type = str(j.get("employmentType") or "").strip()
+                if not (emp_type.lower() == "intern" or is_internship_posting(title, [emp_type] if emp_type else None)):
+                    continue
+                jid = str(j.get("id") or "").strip()
+                url = str(j.get("jobUrl") or j.get("applyUrl") or "").strip()
+                if not jid or not url.startswith(("http://", "https://")):
+                    continue
+                location = str(j.get("location") or "").strip() or None
+                description = strip_html(j.get("descriptionPlain") or j.get("descriptionHtml"))
                 rows.append(
                     {
-                        "external_id": f"greenhouse:{token}:{jid}"[:200],
+                        "external_id": f"ashby:{slug}:{jid}"[:200],
                         "title": title[:240],
                         "company": company_label,
                         "company_logo": None,
                         "description": description or f"{title} at {company_label}.",
                         "location": location[:200] if location else None,
-                        "work_mode": detect_work_mode(title, location, None),
-                        "posted_at": _parse_iso_date(j.get("updated_at")),
+                        "work_mode": detect_work_mode(
+                            title,
+                            location,
+                            bool(j.get("isRemote")) if j.get("isRemote") is not None else None,
+                            j.get("workplaceType"),
+                        ),
+                        "posted_at": _parse_iso_date(j.get("publishedAt")),
                         "deadline": None,
                         "application_url": url[:600],
-                        "industry": industry,
+                        "industry": " ".join(str(x) for x in (j.get("department"), j.get("team")) if x),
                         "salary_field": None,
                     }
                 )
         except Exception as exc:
-            msg = f"{token}: {type(exc).__name__}"
-            logger.warning("greenhouse_fetch_failed %s", msg)
+            msg = f"{slug}: {type(exc).__name__}"
+            logger.warning("ashby_fetch_failed %s", msg)
             errors.append(msg)
     return rows, errors
 
 
-def _get_or_create_internship_source(db: Session, name: str, adapter: str, endpoint_url: str, description: str) -> JobSource:
+def fetch_lever_internships(
+    boards: tuple[tuple[str, str], ...] = LEVER_BOARDS,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Fetch verified internships from official public Lever postings APIs."""
+    rows: list[dict[str, Any]] = []
+    errors: list[str] = []
+
+    for slug, company_label in boards:
+        try:
+            resp = requests.get(
+                f"https://api.lever.co/v0/postings/{slug}",
+                params={"mode": "json"},
+                headers={"User-Agent": USER_AGENT},
+                timeout=(6, 25),
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            if not isinstance(data, list):
+                continue
+            for j in data:
+                cats = j.get("categories") or {}
+                commitment = str(cats.get("commitment") or "").strip()
+                title = str(j.get("text") or "").strip()
+                if not is_internship_posting(title, [commitment] if commitment else None):
+                    continue
+                jid = str(j.get("id") or "").strip()
+                url = str(j.get("hostedUrl") or j.get("applyUrl") or "").strip()
+                if not jid or not url.startswith(("http://", "https://")):
+                    continue
+                location = str(cats.get("location") or "").strip() or None
+                description = strip_html(
+                    j.get("descriptionBodyPlain") or j.get("descriptionPlain") or j.get("descriptionBody") or j.get("description")
+                )
+                rows.append(
+                    {
+                        "external_id": f"lever:{slug}:{jid}"[:200],
+                        "title": title[:240],
+                        "company": company_label,
+                        "company_logo": None,
+                        "description": description or f"{title} at {company_label}.",
+                        "location": location[:200] if location else None,
+                        "work_mode": detect_work_mode(title, location, None, j.get("workplaceType")),
+                        "posted_at": _parse_iso_date(j.get("createdAt")),
+                        "deadline": None,
+                        "application_url": url[:600],
+                        "industry": " ".join(str(x) for x in (cats.get("department"), cats.get("team")) if x),
+                        "salary_field": None,
+                    }
+                )
+        except Exception as exc:
+            msg = f"{slug}: {type(exc).__name__}"
+            logger.warning("lever_fetch_failed %s", msg)
+            errors.append(msg)
+    return rows, errors
+
+
+def _get_or_create_internship_source(
+    db: Session,
+    name: str,
+    adapter: str,
+    endpoint_url: str,
+    description: str,
+) -> JobSource:
     source = db.scalar(select(JobSource).where(JobSource.source_name == name))
     if source is None:
         source = JobSource(
@@ -555,23 +769,39 @@ def upsert_internship_rows(db: Session, source: JobSource, rows: list[dict[str, 
 def mark_expired_internships(db: Session) -> int:
     today = date.today()
     rows = db.scalars(
-        select(Internship).where(Internship.status == "active", Internship.deadline.is_not(None), Internship.deadline < today)
+        select(Internship).where(
+            Internship.status == "active",
+            Internship.deadline.is_not(None),
+            Internship.deadline < today,
+        )
     ).all()
     for row in rows:
         row.status = "expired"
     return len(rows)
 
 
-def refresh_all_internships(db: Session) -> dict[str, Any]:
-    """Fetch and upsert real internships from all verified public API sources."""
+def refresh_all_internships(
+    db: Session,
+    *,
+    fast_mode: bool = False,
+    verify_urls: bool = True,
+) -> dict[str, Any]:
+    """Fetch, verify URLs, and upsert real internships from official public career APIs."""
     now = datetime.now(timezone.utc)
     sources_spec = [
         (
-            "Arbeitnow Internships API",
-            "arbeitnow_internships",
-            "https://www.arbeitnow.com/api/job-board-api",
-            "Real internships, working-student, and praktikum roles from the public Arbeitnow API.",
-            lambda: (fetch_arbeitnow_internships(max_pages=3), []),
+            "Greenhouse Public Career Boards",
+            "greenhouse_internships",
+            "https://boards-api.greenhouse.io/v1/boards/",
+            "Official employer career boards via Greenhouse (Databricks, Airbnb, Stripe, Cloudflare, Figma, Roblox, Coinbase, MongoDB, Scale AI, Duolingo).",
+            lambda: fetch_greenhouse_internships(include_details=not fast_mode, per_board_limit=8 if fast_mode else 12),
+        ),
+        (
+            "Ashby Public Career Boards",
+            "ashby_internships",
+            "https://api.ashbyhq.com/posting-api/job-board/",
+            "Official employer career boards via Ashby (Notion, Ramp).",
+            fetch_ashby_internships,
         ),
         (
             "Jobicy Remote Internships API",
@@ -581,15 +811,31 @@ def refresh_all_internships(db: Session) -> dict[str, Any]:
             lambda: (fetch_jobicy_internships(), []),
         ),
         (
-            "Greenhouse Public Career Boards",
-            "greenhouse_internships",
-            "https://boards-api.greenhouse.io/v1/boards/",
-            "Direct internships from public Greenhouse employer career boards (Databricks, Airbnb, Stripe, Cloudflare, Figma, Roblox, Coinbase, MongoDB).",
-            fetch_greenhouse_internships,
+            "Arbeitnow Internships API",
+            "arbeitnow_internships",
+            "https://www.arbeitnow.com/api/job-board-api",
+            "Real internships, working-student, and praktikum roles from the public Arbeitnow API.",
+            lambda: (fetch_arbeitnow_internships(max_pages=1 if fast_mode else 3), []),
         ),
     ]
+    if not fast_mode:
+        sources_spec.append(
+            (
+                "Lever Public Career Boards",
+                "lever_internships",
+                "https://api.lever.co/v0/postings/",
+                "Official employer career boards via Lever (Zoox).",
+                fetch_lever_internships,
+            )
+        )
 
-    totals = {"imported": 0, "updated": 0, "skipped_duplicates": 0, "expired_marked": 0}
+    totals = {
+        "imported": 0,
+        "updated": 0,
+        "skipped_duplicates": 0,
+        "dead_urls_dropped": 0,
+        "expired_marked": 0,
+    }
     results: list[dict[str, Any]] = []
 
     for name, adapter, endpoint, desc, fetcher in sources_spec:
@@ -606,6 +852,14 @@ def refresh_all_internships(db: Session) -> dict[str, Any]:
 
         try:
             rows, sub_errors = fetcher()
+            dead_dropped = 0
+            if verify_urls and rows:
+                rows, dead_dropped = verify_application_urls(
+                    rows,
+                    max_workers=10,
+                    timeout=(3, 5),
+                    limit=20 if fast_mode else None,
+                )
             counts = upsert_internship_rows(db, source, rows)
             source.last_imported_at = datetime.now(timezone.utc)
             source.status = "ready" if not sub_errors else "partial"
@@ -613,19 +867,22 @@ def refresh_all_internships(db: Session) -> dict[str, Any]:
             run.status = "success" if not sub_errors else "partial"
             run.imported = counts["imported"]
             run.skipped_duplicates = counts["skipped_duplicates"]
+            run.rejected = dead_dropped
             run.finished_at = datetime.now(timezone.utc)
             run.error = "; ".join(sub_errors) if sub_errors else None
-            run.details = json.dumps({"updated": counts["updated"], "fetched": len(rows)})
+            run.details = json.dumps({"updated": counts["updated"], "fetched": len(rows), "dead_urls_dropped": dead_dropped})
             db.commit()
 
             totals["imported"] += counts["imported"]
             totals["updated"] += counts["updated"]
             totals["skipped_duplicates"] += counts["skipped_duplicates"]
+            totals["dead_urls_dropped"] += dead_dropped
             results.append(
                 {
                     "source": name,
                     "status": run.status,
                     "fetched": len(rows),
+                    "dead_urls_dropped": dead_dropped,
                     **counts,
                     "warnings": sub_errors,
                 }
@@ -652,6 +909,7 @@ def refresh_all_internships(db: Session) -> dict[str, Any]:
                     "imported": 0,
                     "updated": 0,
                     "skipped_duplicates": 0,
+                    "dead_urls_dropped": 0,
                     "error": err_text,
                 }
             )
@@ -660,10 +918,71 @@ def refresh_all_internships(db: Session) -> dict[str, Any]:
     db.commit()
     totals["expired_marked"] = expired
 
-    active_count = len(db.scalars(select(Internship.id).where(Internship.status == "active")).all())
+    active_count = int(
+        db.scalar(select(func.count()).select_from(Internship).where(Internship.status == "active")) or 0
+    )
     return {
         "refreshed_at": now.isoformat(),
         "active_internships": active_count,
         **totals,
         "sources": results,
     }
+
+
+def bootstrap_internships_if_empty(db: Session) -> bool:
+    """Safely run one fast real-source sync if the internships table is completely empty.
+
+    Uses a non-blocking PostgreSQL advisory lock (or local threading lock on SQLite) plus
+    a 10-minute cooldown so concurrent requests never duplicate fetches or hammer APIs.
+    Returns True if a sync ran and populated records, False otherwise.
+    """
+    global _last_bootstrap_attempt
+    existing = db.scalar(select(Internship.id).limit(1))
+    if existing is not None:
+        return False
+    now_mono = time.monotonic()
+    if _last_bootstrap_attempt and (now_mono - _last_bootstrap_attempt) < _BOOTSTRAP_COOLDOWN_SECONDS:
+        return False
+
+    is_pg = db.bind is not None and db.bind.dialect.name == "postgresql"
+    locked = False
+    if is_pg:
+        try:
+            locked = bool(
+                db.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": _BOOTSTRAP_ADVISORY_LOCK_KEY}).scalar()
+            )
+            db.commit()
+        except Exception:
+            db.rollback()
+            return False
+    else:
+        locked = _BOOTSTRAP_LOCAL_LOCK.acquire(blocking=False)
+
+    if not locked:
+        return False
+
+    try:
+        # Re-check after acquiring lock so only the first caller performs ingestion.
+        if db.scalar(select(Internship.id).limit(1)) is not None:
+            return False
+        _last_bootstrap_attempt = time.monotonic()
+        summary = refresh_all_internships(db, fast_mode=True, verify_urls=True)
+        logger.info(
+            "internship_bootstrap_done active=%s imported=%s dead_dropped=%s",
+            summary.get("active_internships"),
+            summary.get("imported"),
+            summary.get("dead_urls_dropped"),
+        )
+        return int(summary.get("active_internships") or 0) > 0
+    except Exception as exc:
+        logger.warning("internship_bootstrap_failed %s: %s", type(exc).__name__, str(exc)[:200])
+        return False
+    finally:
+        if is_pg:
+            try:
+                db.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": _BOOTSTRAP_ADVISORY_LOCK_KEY})
+                db.commit()
+            except Exception:
+                db.rollback()
+        else:
+            _BOOTSTRAP_LOCAL_LOCK.release()

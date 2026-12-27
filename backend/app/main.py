@@ -18,7 +18,7 @@ from .database import Base, DATABASE_META, SessionLocal, engine, safe_db_error_s
 from .models import JobListing
 from .nlp.extractor import extractor_engine_name
 from .routers import analytics, auth, career, engagement, internships, jobs, plans, roles, skills, sources
-from .services import ingest
+from .services import ingest, internships as internship_service
 from .seed import create_accounts
 
 logger = logging.getLogger("skillcurrent")
@@ -193,6 +193,13 @@ async def lifespan(app: FastAPI):
         if not has_listings and SEED_SAMPLE_DATA:
             logger.info("No listings found; loading the labelled sample dataset.")
             ingest.seed_sample_dataset(db)
+        try:
+            expired = internship_service.mark_expired_internships(db)
+            if expired:
+                db.commit()
+                logger.info("Marked %s past-deadline internships as expired.", expired)
+        except Exception:
+            db.rollback()
     finally:
         db.close()
     logger.info("Extraction engine: %s", extractor_engine_name())

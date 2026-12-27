@@ -9,15 +9,19 @@ from app import config
 from app.database import SessionLocal
 from app.models import IngestionRun, Internship, JobListing, JobSource, Skill
 from app.services.internships import (
+    bootstrap_internships_if_empty,
     classify_category,
     detect_work_mode,
     extract_compensation,
     extract_duration,
     extract_eligibility,
+    fetch_ashby_internships,
+    fetch_lever_internships,
     is_internship_posting,
     mark_expired_internships,
     refresh_all_internships,
     upsert_internship_rows,
+    verify_application_urls,
 )
 
 
@@ -242,7 +246,9 @@ def test_refresh_endpoint_auth_and_error_honesty(client, monkeypatch, auth_heade
 
     monkeypatch.setattr("app.services.internships.fetch_arbeitnow_internships", boom)
     monkeypatch.setattr("app.services.internships.fetch_jobicy_internships", boom)
-    monkeypatch.setattr("app.services.internships.fetch_greenhouse_internships", lambda: ([], ["all down"]))
+    monkeypatch.setattr("app.services.internships.fetch_greenhouse_internships", lambda **_kw: ([], ["all down"]))
+    monkeypatch.setattr("app.services.internships.fetch_ashby_internships", lambda: ([], ["ashby down"]))
+    monkeypatch.setattr("app.services.internships.fetch_lever_internships", lambda: ([], ["lever down"]))
     monkeypatch.setattr(config, "CRON_SECRET", "unit-test-cron-secret")
 
     res = client.post(
@@ -253,7 +259,91 @@ def test_refresh_endpoint_auth_and_error_honesty(client, monkeypatch, auth_heade
     statuses = {s["source"]: s["status"] for s in res.json()["sources"]}
     assert statuses["Arbeitnow Internships API"] == "error"
     assert statuses["Jobicy Remote Internships API"] == "error"
+    assert statuses["Greenhouse Public Career Boards"] == "partial"
+    assert statuses["Ashby Public Career Boards"] == "partial"
+    assert statuses["Lever Public Career Boards"] == "partial"
 
     with SessionLocal() as db:
         err_runs = db.scalars(select(IngestionRun).where(IngestionRun.status == "error")).all()
         assert len(err_runs) >= 2
+
+
+def test_ashby_lever_parsers_and_dead_url_filter(monkeypatch):
+    class _FakeResp:
+        def __init__(self, payload, status_code=200):
+            self._payload = payload
+            self.status_code = status_code
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self._payload
+
+        def close(self):
+            return None
+
+    def fake_get(url, **_kwargs):
+        if "ashbyhq" in url:
+            return _FakeResp({
+                "jobs": [
+                    {
+                        "id": "a1",
+                        "title": "Software Engineer Intern (Summer 2027)",
+                        "employmentType": "Intern",
+                        "isListed": True,
+                        "isRemote": False,
+                        "workplaceType": "Hybrid",
+                        "location": "San Francisco, CA",
+                        "publishedAt": "2026-12-01T10:00:00+00:00",
+                        "descriptionPlain": "Build products with TypeScript and Python.",
+                        "jobUrl": "https://jobs.ashbyhq.com/notion/a1",
+                        "department": "Early Career",
+                    },
+                    {
+                        "id": "a2",
+                        "title": "International Sales Lead",
+                        "employmentType": "FullTime",
+                        "isListed": True,
+                        "jobUrl": "https://jobs.ashbyhq.com/notion/a2",
+                    },
+                ]
+            })
+        if "lever.co" in url:
+            return _FakeResp([
+                {
+                    "id": "l1",
+                    "text": "AI Engineering Intern [Summer 2027]",
+                    "categories": {"commitment": "Internship/Co-op", "location": "Foster City, CA", "department": "AI"},
+                    "workplaceType": "on-site",
+                    "createdAt": 1794011275431,
+                    "descriptionPlain": "Work on ML safety systems in Python.",
+                    "hostedUrl": "https://jobs.lever.co/zoox/l1",
+                }
+            ])
+        return _FakeResp({}, status_code=404)
+
+    monkeypatch.setattr("app.services.internships.requests.get", fake_get)
+    ashby_rows, ashby_errs = fetch_ashby_internships(boards=(("notion", "Notion"),))
+    assert not ashby_errs and len(ashby_rows) == 1
+    assert ashby_rows[0]["company"] == "Notion"
+    assert ashby_rows[0]["work_mode"] == "hybrid"
+
+    lever_rows, lever_errs = fetch_lever_internships(boards=(("zoox", "Zoox"),))
+    assert not lever_errs and len(lever_rows) == 1
+    assert lever_rows[0]["company"] == "Zoox"
+    assert lever_rows[0]["posted_at"] is not None
+
+    def fake_head(url, **_kwargs):
+        return _FakeResp({}, status_code=404 if "dead" in url else 200)
+
+    monkeypatch.setattr("app.services.internships.requests.head", fake_head)
+    alive, dropped = verify_application_urls([
+        {"application_url": "https://example.org/alive"},
+        {"application_url": "https://example.org/dead"},
+    ])
+    assert len(alive) == 1 and dropped == 1
+
+    # When records already exist, bootstrap_internships_if_empty is a strict no-op.
+    with SessionLocal() as db:
+        assert bootstrap_internships_if_empty(db) is False

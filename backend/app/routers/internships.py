@@ -156,6 +156,10 @@ def list_internships(
     db: Session = Depends(get_db),
     user: User | None = Depends(get_optional_user),
 ):
+    # If the production table has never been populated yet, safely bootstrap once from verified public APIs.
+    if db.scalar(select(Internship.id).limit(1)) is None:
+        internship_service.bootstrap_internships_if_empty(db)
+
     stmt = select(Internship)
     today = date.today()
     if status_filter == "active":

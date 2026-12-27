@@ -272,7 +272,7 @@ export default function Internships() {
 
       <PageHeader
         title="Internships"
-        description="Real, verified internships aggregated strictly from public career board APIs (Arbeitnow, Jobicy, and Greenhouse employer boards). Zero invented listings."
+        description="Real, verified internships aggregated strictly from official public career board APIs (Greenhouse, Ashby, Lever, Jobicy, and Arbeitnow). Dead links and expired deadlines are filtered out automatically."
         actions={
           isAdmin ? (
             <button
@@ -651,13 +651,12 @@ export default function Internships() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-3 text-xs text-ink-muted">
                     <span className="min-w-0 truncate tabular-nums">
-                      {item.deadline
-                        ? `Deadline ${item.deadline}`
-                        : item.posted_at
-                          ? `Posted ${item.posted_at}`
-                          : 'Verified active'}
-                      {' · '}
-                      {item.source_name.replace(' Internships API', '').replace(' Public Career Boards', '')}
+                      {item.source_name
+                        .replace(' Internships API', '')
+                        .replace(' Public Career Boards', '')}
+                      {' · Verified '}
+                      {new Date(item.last_verified_at).toLocaleDateString()}
+                      {item.deadline ? ` · Closes ${item.deadline}` : ''}
                     </span>
                     <a
                       href={item.application_url}
@@ -703,7 +702,7 @@ export default function Internships() {
       )}
 
       <Note>
-        Every internship displays only verified fields present in the upstream listing. Unstated stipends, deadlines, and eligibility rules remain blank rather than estimated. Always verify details on the official employer application link.
+        Every internship displays only verified fields from official public career board APIs (Greenhouse, Ashby, Lever, Jobicy, and Arbeitnow). Unstated stipends, deadlines, and eligibility rules remain blank rather than estimated. AICTE’s portal disallows automated /api/ access in robots.txt, so it is not scraped. Always verify final details on the official employer application link.
       </Note>
 
       {/* Internship Detail & Tracker Modal */}
