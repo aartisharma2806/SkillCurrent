@@ -244,3 +244,51 @@ def test_sources_and_quality(client, auth_headers):
     assert body["quality"]["total_listings"] > 0
     assert body["quality"]["source_distribution"]
     assert "average_confidence" in body["quality"]
+
+
+def test_roadmap_role_selection_for_new_student_without_targets(client):
+    reg = client.post(
+        "/api/auth/register",
+        json={"name": "Fresh Roadmap Student", "email": "roadmap_fresh@example.com", "password": "SecurePass123!"},
+    )
+    assert reg.status_code == 201, reg.text
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    # New student starts with 0 career targets, yet GET /api/roles must return available roles.
+    assert client.get("/api/career-targets", headers=headers).json() == []
+    roles_resp = client.get("/api/roles", headers=headers)
+    assert roles_resp.status_code == 200, roles_resp.text
+    roles = roles_resp.json()["roles"]
+    assert len(roles) >= 5
+    chosen_role = roles[0]["role_name"]
+
+    # Selecting a role creates the career target idempotently.
+    t1 = client.post("/api/career-targets", json={"role_name": chosen_role}, headers=headers)
+    assert t1.status_code == 201, t1.text
+    t2 = client.post("/api/career-targets", json={"role_name": chosen_role}, headers=headers)
+    assert t2.status_code == 201 and t2.json()["id"] == t1.json()["id"]
+    target_id = t1.json()["id"]
+
+    # Both Build Roadmap from Gaps and Create Empty Plan succeed.
+    gen = client.post(
+        "/api/learning-plans/generate-roadmap",
+        json={"target_id": target_id, "title": f"{chosen_role} Auto Roadmap"},
+        headers=headers,
+    )
+    assert gen.status_code == 201, gen.text
+    assert gen.json()["role_name"] == chosen_role
+    assert len(gen.json()["items"]) > 0
+
+    empty = client.post(
+        "/api/learning-plans",
+        json={"target_id": target_id, "role_name": chosen_role, "title": f"{chosen_role} Custom Plan"},
+        headers=headers,
+    )
+    assert empty.status_code == 201, empty.text
+    assert empty.json()["items"] == []
+
+    # Both plans remain saved and visible.
+    plans = client.get("/api/learning-plans", headers=headers).json()
+    titles = {p["title"] for p in plans}
+    assert f"{chosen_role} Auto Roadmap" in titles
+    assert f"{chosen_role} Custom Plan" in titles
