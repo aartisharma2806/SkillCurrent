@@ -291,6 +291,7 @@ def list_internships(
                 len(x["matched_skills"]),
                 1 if x["match_reason"] else 0,
                 (x["posted_at"].toordinal() if x["posted_at"] else 0),
+                x["id"],
             ),
             reverse=True,
         )
@@ -300,11 +301,21 @@ def list_internships(
 
     total = int(db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
     if sort == "deadline":
-        order = (Internship.deadline.is_(None), Internship.deadline.asc(), Internship.posted_at.desc())
+        order = (
+            Internship.deadline.is_(None),
+            Internship.deadline.asc(),
+            Internship.posted_at.desc(),
+            Internship.id.desc(),
+        )
     elif sort == "oldest":
         order = (Internship.posted_at.asc(), Internship.id.asc())
     else:
-        order = (Internship.posted_at.is_(None), Internship.posted_at.desc(), Internship.first_discovered_at.desc())
+        order = (
+            Internship.posted_at.is_(None),
+            Internship.posted_at.desc(),
+            Internship.first_discovered_at.desc(),
+            Internship.id.desc(),
+        )
 
     rows = db.scalars(stmt.order_by(*order).offset((page - 1) * page_size).limit(page_size)).all()
     items = [
