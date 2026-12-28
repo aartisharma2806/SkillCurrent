@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export function useAsync<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
+export function useAsync<T>(
+  fetcher: () => Promise<T>,
+  deps: unknown[] = [],
+  options?: { clearOnError?: boolean },
+) {
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
+  const clearOnError = options?.clearOnError ?? false
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useCallback(fetcher, deps)
@@ -18,7 +23,10 @@ export function useAsync<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
         if (active) setData(result)
       })
       .catch((err: Error) => {
-        if (active) setError(err.message || 'Request failed')
+        if (active) {
+          if (clearOnError) setData(null)
+          setError(err.message || 'Request failed')
+        }
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -26,7 +34,7 @@ export function useAsync<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
     return () => {
       active = false
     }
-  }, [run, nonce])
+  }, [run, nonce, clearOnError])
 
   return { data, loading, error, reload: () => setNonce((value) => value + 1) }
 }

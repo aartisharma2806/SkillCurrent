@@ -347,3 +347,227 @@ def test_ashby_lever_parsers_and_dead_url_filter(monkeypatch):
     # When records already exist, bootstrap_internships_if_empty is a strict no-op.
     with SessionLocal() as db:
         assert bootstrap_internships_if_empty(db) is False
+
+
+def test_all_internship_filters_and_jobs_regression(client, auth_headers):
+    today = date.today()
+    with SessionLocal() as db:
+        src_a = db.scalar(select(JobSource).where(JobSource.source_name == "Filter Board Alpha"))
+        if src_a is None:
+            src_a = JobSource(
+                source_name="Filter Board Alpha",
+                source_type="api",
+                data_kind="real",
+                adapter="alpha",
+                status="ready",
+                enabled=True,
+            )
+            db.add(src_a)
+            db.commit()
+            db.refresh(src_a)
+
+        src_b = db.scalar(select(JobSource).where(JobSource.source_name == "Filter Board Beta"))
+        if src_b is None:
+            src_b = JobSource(
+                source_name="Filter Board Beta",
+                source_type="api",
+                data_kind="real",
+                adapter="beta",
+                status="ready",
+                enabled=True,
+            )
+            db.add(src_b)
+            db.commit()
+            db.refresh(src_b)
+
+        # Insert 4 distinct, unambiguous records across both sources directly so JSON skills
+        # allow verifying exact token matching ("Java" vs "JavaScript", "R" vs "Marketing").
+        import json as _json
+
+        fixtures = [
+            Internship(
+                source_id=src_a.id,
+                external_id="flt:1",
+                source_name="Filter Board Alpha",
+                title="JavaScript Frontend Intern",
+                company="AlphaWeb",
+                category="Tech / Software",
+                description="Build UI with JavaScript and Marketing dashboards. 12-week program.",
+                skills_json=_json.dumps(["JavaScript", "Marketing"]),
+                eligibility="Undergraduate / Bachelor's",
+                is_paid=True,
+                stipend_text="$50/hr",
+                stipend_min=50.0,
+                stipend_max=50.0,
+                stipend_currency="USD",
+                duration="12-week",
+                deadline=today + timedelta(days=10),
+                posted_at=today,
+                work_mode="remote",
+                location="Remote - Global",
+                application_url="https://example.org/flt/1",
+                status="active",
+                is_sample=False,
+                content_hash="flt_hash_1",
+            ),
+            Internship(
+                source_id=src_b.id,
+                external_id="flt:2",
+                source_name="Filter Board Beta",
+                title="Core Java Backend Intern",
+                company="BetaCore",
+                category="Tech / Software",
+                description="Backend APIs in Java and SQL. 6 months unpaid academic internship.",
+                skills_json=_json.dumps(["Java", "SQL"]),
+                eligibility="Master's / Graduate",
+                is_paid=False,
+                stipend_text="Unpaid",
+                stipend_min=None,
+                stipend_max=None,
+                stipend_currency=None,
+                duration="6 months",
+                deadline=today + timedelta(days=30),
+                posted_at=today - timedelta(days=1),
+                work_mode="hybrid",
+                location="Bengaluru, India",
+                application_url="https://example.org/flt/2",
+                status="active",
+                is_sample=False,
+                content_hash="flt_hash_2",
+            ),
+            Internship(
+                source_id=src_a.id,
+                external_id="flt:3",
+                source_name="Filter Board Alpha",
+                title="Statistical R Research Intern",
+                company="GammaLabs",
+                category="Data Science",
+                description="PhD level causal inference using R.",
+                skills_json=_json.dumps(["R", "Statistics"]),
+                eligibility="PhD",
+                is_paid=True,
+                stipend_text="$5000",
+                stipend_min=5000.0,
+                stipend_max=5000.0,
+                stipend_currency="USD",
+                duration="16 weeks",
+                deadline=today + timedelta(days=45),
+                posted_at=today - timedelta(days=2),
+                work_mode="on-site",
+                location="Berlin, Germany",
+                application_url="https://example.org/flt/3",
+                status="active",
+                is_sample=False,
+                content_hash="flt_hash_3",
+            ),
+            Internship(
+                source_id=src_b.id,
+                external_id="flt:4",
+                source_name="Filter Board Beta",
+                title="Expired Alpha Intern",
+                company="AlphaWeb",
+                category="Tech / Software",
+                description="Expired role.",
+                skills_json=_json.dumps(["Java"]),
+                eligibility="PhD",
+                is_paid=True,
+                stipend_min=40.0,
+                stipend_max=40.0,
+                duration="12 weeks",
+                deadline=today - timedelta(days=3),
+                posted_at=today - timedelta(days=60),
+                work_mode="remote",
+                location="Remote",
+                application_url="https://example.org/flt/4",
+                status="active",  # past deadline -> must still be excluded!
+                is_sample=False,
+                content_hash="flt_hash_4",
+            ),
+        ]
+        for row in fixtures:
+            if db.scalar(select(Internship).where(Internship.external_id == row.external_id)) is None:
+                db.add(row)
+        db.commit()
+
+    # 1. Filters metadata includes counts and stipend bounds
+    fm = client.get("/api/internships/filters").json()
+    assert "Filter Board Alpha" in fm["sources"]
+    assert fm["source_counts"]["Filter Board Alpha"] >= 2
+    assert fm["stipend_bounds"]["max"] >= 5000.0
+
+    # 2. Case-insensitive category & work_mode + 'onsite' alias
+    cat_low = client.get("/api/internships", params={"category": "data science"}).json()
+    assert any(i["title"] == "Statistical R Research Intern" for i in cat_low["items"])
+    assert all(i["category"] == "Data Science" for i in cat_low["items"])
+
+    wm_caps = client.get("/api/internships", params={"work_mode": "Remote"}).json()
+    assert any(i["title"] == "JavaScript Frontend Intern" for i in wm_caps["items"])
+    assert all(i["title"] != "Expired Alpha Intern" for i in wm_caps["items"])
+
+    wm_onsite = client.get("/api/internships", params={"work_mode": "onsite"}).json()
+    assert any(i["title"] == "Statistical R Research Intern" for i in wm_onsite["items"])
+
+    # 3. Paid / Unpaid / Source filters
+    unpaid = client.get("/api/internships", params={"paid": "false"}).json()
+    assert [i["title"] for i in unpaid["items"]] == ["Core Java Backend Intern"]
+
+    by_src = client.get("/api/internships", params={"source": "Filter Board Beta"}).json()
+    assert [i["title"] for i in by_src["items"]] == ["Core Java Backend Intern"]
+
+    # 4. Stipend range (excludes 5000 when max=100, and rejects min > max with 422)
+    rng = client.get("/api/internships", params={"stipend_min": 20, "stipend_max": 100}).json()
+    rng_titles = [i["title"] for i in rng["items"]]
+    assert "JavaScript Frontend Intern" in rng_titles
+    assert "Statistical R Research Intern" not in rng_titles
+    assert "Core Java Backend Intern" not in rng_titles
+    assert client.get("/api/internships", params={"stipend_min": 200, "stipend_max": 50}).status_code == 422
+
+    # 5. Exact JSON skill token matching (Java != JavaScript; R != Marketing)
+    java_res = client.get("/api/internships", params={"skill": "Java"}).json()
+    assert [i["title"] for i in java_res["items"]] == ["Core Java Backend Intern"]
+
+    r_res = client.get("/api/internships", params={"skill": "R"}).json()
+    assert [i["title"] for i in r_res["items"]] == ["Statistical R Research Intern"]
+
+    # 6. Duration normalization ("12 weeks" matches "12-week")
+    dur = client.get("/api/internships", params={"duration": "12 weeks"}).json()
+    assert "JavaScript Frontend Intern" in [i["title"] for i in dur["items"]]
+    assert "Expired Alpha Intern" not in [i["title"] for i in dur["items"]]
+
+    # 7. Title/company search + wildcard safety + location + eligibility + deadline
+    comp = client.get("/api/internships", params={"search": "betaCore"}).json()
+    assert [i["title"] for i in comp["items"]] == ["Core Java Backend Intern"]
+    wild = client.get("/api/internships", params={"search": "%_"}).json()
+    assert wild["total"] == 0
+
+    loc = client.get("/api/internships", params={"location": "Bengaluru"}).json()
+    assert [i["title"] for i in loc["items"]] == ["Core Java Backend Intern"]
+
+    dl = client.get(
+        "/api/internships",
+        params={"deadline_before": (today + timedelta(days=15)).isoformat()},
+    ).json()
+    dl_titles = [i["title"] for i in dl["items"]]
+    assert "JavaScript Frontend Intern" in dl_titles
+    assert "Statistical R Research Intern" not in dl_titles
+    assert client.get("/api/internships", params={"deadline_before": "not-a-date"}).status_code == 422
+
+    # 8. Multiple filters intersection + empty match
+    combo = client.get(
+        "/api/internships",
+        params={"category": "Tech / Software", "source": "Filter Board Alpha", "work_mode": "remote", "paid": "true"},
+    ).json()
+    assert [i["title"] for i in combo["items"]] == ["JavaScript Frontend Intern"]
+
+    # 9. Pagination with active filter
+    p1 = client.get("/api/internships", params={"source": "Filter Board Alpha", "page": 1, "page_size": 1}).json()
+    p2 = client.get("/api/internships", params={"source": "Filter Board Alpha", "page": 2, "page_size": 1}).json()
+    assert p1["total"] == 2 and p2["total"] == 2
+    assert p1["items"][0]["id"] != p2["items"][0]["id"]
+
+    # 10. Regular Jobs filter regression check
+    jobs_all = client.get("/api/jobs", headers=auth_headers)
+    assert jobs_all.status_code == 200 and jobs_all.json()["total"] > 0
+    jobs_filtered = client.get("/api/jobs", params={"search": "Python", "page": 1, "page_size": 5}, headers=auth_headers)
+    assert jobs_filtered.status_code == 200
+    assert jobs_filtered.json()["total"] <= jobs_all.json()["total"]

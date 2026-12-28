@@ -137,6 +137,18 @@ def internship_summary_counts(db: Session) -> dict[str, Any]:
     }
 
 
+def _escape_like(value: str) -> str:
+    """Escape SQL LIKE wildcards so user input is matched literally."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _normalize_duration_key(raw: str) -> str:
+    """Normalize duration strings so '12-week' and '12 weeks' match identically."""
+    cleaned = raw.strip().lower().replace("-", " ").replace("–", " ")
+    cleaned = " ".join(cleaned.split())
+    return cleaned.replace("weeks", "week").replace("months", "month")
+
+
 @router.get("/internships", response_model=InternshipListResponse)
 def list_internships(
     search: str | None = None,
@@ -145,9 +157,11 @@ def list_internships(
     location: str | None = None,
     paid: str | None = None,  # "true" | "false" | "unknown"
     stipend_min: float | None = Query(default=None, ge=0),
+    stipend_max: float | None = Query(default=None, ge=0),
     duration: str | None = None,
     skill: str | None = None,
     eligibility: str | None = None,
+    source: str | None = None,
     deadline_before: str | None = None,
     status_filter: str = Query(default="active", alias="status"),
     sort: str = Query(default="latest"),
@@ -160,48 +174,97 @@ def list_internships(
     if db.scalar(select(Internship.id).limit(1)) is None:
         internship_service.bootstrap_internships_if_empty(db)
 
+    if stipend_min is not None and stipend_max is not None and stipend_min > stipend_max:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Minimum stipend cannot exceed maximum stipend.",
+        )
+
     stmt = select(Internship)
     today = date.today()
-    if status_filter == "active":
+    norm_status = (status_filter or "active").strip().lower()
+    if norm_status == "active":
         stmt = stmt.where(
             Internship.status == "active",
             or_(Internship.deadline.is_(None), Internship.deadline >= today),
         )
-    elif status_filter in {"expired", "closed"}:
-        stmt = stmt.where(Internship.status == status_filter)
+    elif norm_status in {"expired", "closed"}:
+        stmt = stmt.where(Internship.status == norm_status)
     # "all" shows everything.
 
     if search and search.strip():
-        pat = f"%{search.strip().lower()}%"
+        pat = f"%{_escape_like(search.strip().lower())}%"
         stmt = stmt.where(
             or_(
-                func.lower(Internship.title).like(pat),
-                func.lower(func.coalesce(Internship.company, "")).like(pat),
-                func.lower(func.coalesce(Internship.skills_json, "")).like(pat),
-                func.lower(Internship.description).like(pat),
+                func.lower(Internship.title).like(pat, escape="\\"),
+                func.lower(func.coalesce(Internship.company, "")).like(pat, escape="\\"),
+                func.lower(func.coalesce(Internship.skills_json, "")).like(pat, escape="\\"),
+                func.lower(Internship.description).like(pat, escape="\\"),
             )
         )
-    if category:
-        stmt = stmt.where(Internship.category == category)
-    if work_mode:
-        stmt = stmt.where(Internship.work_mode == work_mode)
+    if category and category.strip():
+        stmt = stmt.where(func.lower(Internship.category) == category.strip().lower())
+    if work_mode and work_mode.strip():
+        wm = work_mode.strip().lower().replace("_", "-")
+        if wm == "onsite":
+            wm = "on-site"
+        stmt = stmt.where(func.lower(Internship.work_mode) == wm)
     if location and location.strip():
-        stmt = stmt.where(func.lower(func.coalesce(Internship.location, "")).like(f"%{location.strip().lower()}%"))
-    if paid == "true":
-        stmt = stmt.where(Internship.is_paid.is_(True))
-    elif paid == "false":
-        stmt = stmt.where(Internship.is_paid.is_(False))
-    elif paid == "unknown":
-        stmt = stmt.where(Internship.is_paid.is_(None))
+        loc_pat = f"%{_escape_like(location.strip().lower())}%"
+        stmt = stmt.where(func.lower(func.coalesce(Internship.location, "")).like(loc_pat, escape="\\"))
+    if paid and paid.strip():
+        p = paid.strip().lower()
+        if p in {"true", "paid", "1"}:
+            stmt = stmt.where(Internship.is_paid.is_(True))
+        elif p in {"false", "unpaid", "0"}:
+            stmt = stmt.where(Internship.is_paid.is_(False))
+        elif p in {"unknown", "undisclosed"}:
+            stmt = stmt.where(Internship.is_paid.is_(None))
     if stipend_min is not None:
-        stmt = stmt.where(or_(Internship.stipend_min >= stipend_min, Internship.stipend_max >= stipend_min))
+        stmt = stmt.where(
+            or_(Internship.stipend_min.is_not(None), Internship.stipend_max.is_not(None)),
+            func.coalesce(Internship.stipend_max, Internship.stipend_min) >= stipend_min,
+        )
+    if stipend_max is not None:
+        stmt = stmt.where(
+            or_(Internship.stipend_min.is_not(None), Internship.stipend_max.is_not(None)),
+            func.coalesce(Internship.stipend_min, Internship.stipend_max) <= stipend_max,
+        )
     if duration and duration.strip():
-        stmt = stmt.where(func.lower(func.coalesce(Internship.duration, "")).like(f"%{duration.strip().lower()}%"))
+        norm_dur = _normalize_duration_key(duration)
+        dur_expr = func.replace(
+            func.replace(
+                func.replace(
+                    func.replace(func.lower(func.coalesce(Internship.duration, "")), "-", " "),
+                    "weeks",
+                    "week",
+                ),
+                "months",
+                "month",
+            ),
+            "–",
+            " ",
+        )
+        stmt = stmt.where(dur_expr.like(f"%{_escape_like(norm_dur)}%", escape="\\"))
     if skill and skill.strip():
-        stmt = stmt.where(func.lower(func.coalesce(Internship.skills_json, "")).like(f"%{skill.strip().lower()}%"))
+        # Match exact quoted JSON element (case-insensitive) so "R" never matches "Marketing"
+        # and "Java" never matches "JavaScript".
+        skill_lower = _escape_like(skill.strip().lower())
+        stmt = stmt.where(
+            func.lower(func.coalesce(Internship.skills_json, "")).like(f'%"{skill_lower}"%', escape="\\")
+        )
     if eligibility and eligibility.strip():
-        stmt = stmt.where(func.lower(func.coalesce(Internship.eligibility, "")).like(f"%{eligibility.strip().lower()}%"))
-    if deadline_before:
+        elig_pat = f"%{_escape_like(eligibility.strip().lower())}%"
+        stmt = stmt.where(func.lower(func.coalesce(Internship.eligibility, "")).like(elig_pat, escape="\\"))
+    if source and source.strip():
+        src_clean = source.strip().lower()
+        stmt = stmt.where(
+            or_(
+                func.lower(Internship.source_name) == src_clean,
+                func.lower(Internship.source_name).like(f"%{_escape_like(src_clean)}%", escape="\\"),
+            )
+        )
+    if deadline_before and deadline_before.strip():
         try:
             cutoff = date.fromisoformat(deadline_before.strip())
             stmt = stmt.where(Internship.deadline.is_not(None), Internship.deadline <= cutoff)
@@ -260,16 +323,37 @@ def internship_filters(db: Session = Depends(get_db)):
             or_(Internship.deadline.is_(None), Internship.deadline >= today),
         )
     ).all()
-    categories = sorted({r.category for r in rows if r.category})
-    locations = sorted({r.location for r in rows if r.location})[:40]
-    work_modes = sorted({r.work_mode for r in rows if r.work_mode})
-    eligibilities = sorted({r.eligibility for r in rows if r.eligibility})[:25]
-    durations = sorted({r.duration for r in rows if r.duration})[:20]
+    cat_counts: dict[str, int] = {}
+    wm_counts: dict[str, int] = {}
+    src_counts: dict[str, int] = {}
     skill_counts: dict[str, int] = {}
+    duration_map: dict[str, str] = {}
+    stipend_vals: list[float] = []
+
     for r in rows:
+        if r.category:
+            cat_counts[r.category] = cat_counts.get(r.category, 0) + 1
+        if r.work_mode:
+            wm_counts[r.work_mode] = wm_counts.get(r.work_mode, 0) + 1
+        if r.source_name:
+            src_counts[r.source_name] = src_counts.get(r.source_name, 0) + 1
+        if r.duration:
+            dkey = _normalize_duration_key(r.duration)
+            if dkey not in duration_map:
+                duration_map[dkey] = r.duration.replace("-", " ")
+        if r.stipend_min is not None:
+            stipend_vals.append(float(r.stipend_min))
+        if r.stipend_max is not None:
+            stipend_vals.append(float(r.stipend_max))
         for s in _decode_skills(r.skills_json):
             skill_counts[s] = skill_counts.get(s, 0) + 1
-    top_skills = [name for name, _ in sorted(skill_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:30]]
+
+    categories = sorted(cat_counts.keys())
+    locations = sorted({r.location for r in rows if r.location})[:100]
+    work_modes = sorted(wm_counts.keys())
+    eligibilities = sorted({r.eligibility for r in rows if r.eligibility})[:40]
+    durations = sorted(duration_map.values())
+    top_skills = [name for name, _ in sorted(skill_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:80]]
     summary = internship_summary_counts(db)
     return {
         "categories": categories,
@@ -278,7 +362,14 @@ def internship_filters(db: Session = Depends(get_db)):
         "eligibilities": eligibilities,
         "durations": durations,
         "skills": top_skills,
-        "sources": sorted({r.source_name for r in rows if r.source_name}),
+        "sources": sorted(src_counts.keys()),
+        "category_counts": cat_counts,
+        "work_mode_counts": wm_counts,
+        "source_counts": src_counts,
+        "stipend_bounds": {
+            "min": min(stipend_vals) if stipend_vals else None,
+            "max": max(stipend_vals) if stipend_vals else None,
+        },
         **summary,
     }
 

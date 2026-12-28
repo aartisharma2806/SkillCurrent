@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowUpDown,
@@ -13,11 +13,13 @@ import {
   ExternalLink,
   GraduationCap,
   Laptop,
+  Loader2,
   MapPin,
   RefreshCw,
   Search,
   Sparkles,
   Wallet,
+  X,
 } from 'lucide-react'
 import { del, get, patch, post, query } from '../lib/api'
 import type { ApplicationStatus, Internship, InternshipDetail, InternshipFilters } from '../lib/types'
@@ -81,24 +83,53 @@ function workModeLabel(mode: string): string {
   return 'Mode unlisted'
 }
 
+function shortSourceName(name: string): string {
+  return name.replace(' Internships API', '').replace(' Public Career Boards', '')
+}
+
+function parseNonNegNumber(raw: string): number | undefined {
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+  const num = Number(trimmed)
+  return Number.isFinite(num) && num >= 0 ? num : undefined
+}
+
 export default function Internships() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin' || user?.role === 'analyst'
   const [searchParams, setSearchParams] = useSearchParams()
 
+  const [searchInput, setSearchInput] = useState(searchParams.get('search') ?? '')
   const [search, setSearch] = useState(searchParams.get('search') ?? '')
-  const [category, setCategory] = useState('')
-  const [workMode, setWorkMode] = useState('')
-  const [location, setLocation] = useState('')
-  const [paid, setPaid] = useState('')
-  const [skill, setSkill] = useState('')
-  const [eligibility, setEligibility] = useState('')
-  const [duration, setDuration] = useState('')
-  const [deadlineBefore, setDeadlineBefore] = useState('')
-  const [stipendMin, setStipendMin] = useState('')
-  const [sort, setSort] = useState('latest')
-  const [showMore, setShowMore] = useState(false)
-  const [page, setPage] = useState(1)
+  const [category, setCategory] = useState(searchParams.get('category') ?? '')
+  const [workMode, setWorkMode] = useState(searchParams.get('work_mode') ?? '')
+  const [location, setLocation] = useState(searchParams.get('location') ?? '')
+  const [paid, setPaid] = useState(searchParams.get('paid') ?? '')
+  const [skill, setSkill] = useState(searchParams.get('skill') ?? '')
+  const [eligibility, setEligibility] = useState(searchParams.get('eligibility') ?? '')
+  const [duration, setDuration] = useState(searchParams.get('duration') ?? '')
+  const [source, setSource] = useState(searchParams.get('source') ?? '')
+  const [deadlineBefore, setDeadlineBefore] = useState(searchParams.get('deadline_before') ?? '')
+  const [stipendMinInput, setStipendMinInput] = useState(searchParams.get('stipend_min') ?? '')
+  const [stipendMaxInput, setStipendMaxInput] = useState(searchParams.get('stipend_max') ?? '')
+  const [stipendMin, setStipendMin] = useState(searchParams.get('stipend_min') ?? '')
+  const [stipendMax, setStipendMax] = useState(searchParams.get('stipend_max') ?? '')
+  const [sort, setSort] = useState(searchParams.get('sort') ?? 'latest')
+  const [showMore, setShowMore] = useState(
+    Boolean(
+      searchParams.get('location') ||
+        searchParams.get('source') ||
+        searchParams.get('duration') ||
+        searchParams.get('eligibility') ||
+        searchParams.get('deadline_before') ||
+        searchParams.get('stipend_min') ||
+        searchParams.get('stipend_max'),
+    ),
+  )
+  const [page, setPage] = useState(() => {
+    const raw = Number(searchParams.get('page') ?? '1')
+    return Number.isInteger(raw) && raw >= 1 ? raw : 1
+  })
 
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [notesDraft, setNotesDraft] = useState('')
@@ -107,9 +138,61 @@ export default function Internships() {
   const [refreshing, setRefreshing] = useState(false)
   const [savingId, setSavingId] = useState<number | null>(null)
 
+  // Debounce free-text search and numeric stipend inputs so typing doesn't spam requests.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (searchInput !== search) {
+        setSearch(searchInput)
+        setPage(1)
+      }
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [searchInput, search])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (stipendMinInput !== stipendMin || stipendMaxInput !== stipendMax) {
+        setStipendMin(stipendMinInput)
+        setStipendMax(stipendMaxInput)
+        setPage(1)
+      }
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [stipendMinInput, stipendMaxInput, stipendMin, stipendMax])
+
+  // Keep URL query string synced with all active filters so links & refreshes preserve them.
+  useEffect(() => {
+    const next = new URLSearchParams()
+    const entries: [string, string][] = [
+      ['search', search],
+      ['category', category],
+      ['work_mode', workMode],
+      ['location', location],
+      ['paid', paid],
+      ['skill', skill],
+      ['eligibility', eligibility],
+      ['duration', duration],
+      ['source', source],
+      ['deadline_before', deadlineBefore],
+      ['stipend_min', stipendMin],
+      ['stipend_max', stipendMax],
+    ]
+    entries.forEach(([k, v]) => {
+      if (v.trim()) next.set(k, v.trim())
+    })
+    if (sort && sort !== 'latest') next.set('sort', sort)
+    if (page > 1) next.set('page', String(page))
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, category, workMode, location, paid, skill, eligibility, duration, source, deadlineBefore, stipendMin, stipendMax, sort, page])
+
   const filters = useAsync<InternshipFilters>(() => get('/internships/filters'), [])
+  const minNum = parseNonNegNumber(stipendMin)
+  const maxNum = parseNonNegNumber(stipendMax)
   const qs = query({
-    search,
+    search: search.trim(),
     category,
     work_mode: workMode,
     location,
@@ -117,8 +200,10 @@ export default function Internships() {
     skill,
     eligibility,
     duration,
+    source,
     deadline_before: deadlineBefore,
-    stipend_min: stipendMin ? Number(stipendMin) : undefined,
+    stipend_min: minNum,
+    stipend_max: maxNum,
     sort,
     page,
     page_size: 12,
@@ -128,22 +213,77 @@ export default function Internships() {
     items: Internship[]
     page: number
     page_size: number
-  }>(() => get(`/internships${qs}`), [qs])
+  }>(() => get(`/internships${qs}`), [qs], { clearOnError: true })
 
   const detail = useAsync<InternshipDetail | null>(
     () => (selectedId ? get(`/internships/${selectedId}`) : Promise.resolve(null)),
     [selectedId],
   )
 
-  const activeFilterCount = useMemo(
-    () =>
-      [category, workMode, location, paid, skill, eligibility, duration, deadlineBefore, stipendMin].filter(
-        Boolean,
-      ).length,
-    [category, workMode, location, paid, skill, eligibility, duration, deadlineBefore, stipendMin],
-  )
-  const hasFilters = Boolean(search || activeFilterCount > 0)
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1
+
+  // If the current page exceeds the filtered page count, reset back to page 1.
+  useEffect(() => {
+    if (data && page > totalPages) {
+      setPage(1)
+    }
+  }, [data, page, totalPages])
+
+  const activeChips = useMemo(() => {
+    const chips: { key: string; label: string; clear: () => void }[] = []
+    if (search.trim()) {
+      chips.push({
+        key: 'search',
+        label: `Search: ${search.trim()}`,
+        clear: () => {
+          setSearchInput('')
+          setSearch('')
+          setPage(1)
+        },
+      })
+    }
+    if (category) chips.push({ key: 'category', label: `Category: ${category}`, clear: () => { setCategory(''); setPage(1) } })
+    if (workMode) chips.push({ key: 'workMode', label: `Mode: ${workModeLabel(workMode)}`, clear: () => { setWorkMode(''); setPage(1) } })
+    if (paid) {
+      const lbl = paid === 'true' ? 'Paid' : paid === 'false' ? 'Unpaid' : 'Undisclosed'
+      chips.push({ key: 'paid', label: `Pay: ${lbl}`, clear: () => { setPaid(''); setPage(1) } })
+    }
+    if (skill) chips.push({ key: 'skill', label: `Skill: ${skill}`, clear: () => { setSkill(''); setPage(1) } })
+    if (source) chips.push({ key: 'source', label: `Source: ${shortSourceName(source)}`, clear: () => { setSource(''); setPage(1) } })
+    if (location) chips.push({ key: 'location', label: `Location: ${location}`, clear: () => { setLocation(''); setPage(1) } })
+    if (duration) chips.push({ key: 'duration', label: `Duration: ${duration}`, clear: () => { setDuration(''); setPage(1) } })
+    if (eligibility) chips.push({ key: 'eligibility', label: `Eligibility: ${eligibility}`, clear: () => { setEligibility(''); setPage(1) } })
+    if (deadlineBefore) chips.push({ key: 'deadline', label: `Closes ≤ ${deadlineBefore}`, clear: () => { setDeadlineBefore(''); setPage(1) } })
+    if (stipendMin) {
+      chips.push({
+        key: 'min',
+        label: `Min stipend: ${stipendMin}`,
+        clear: () => {
+          setStipendMinInput('')
+          setStipendMin('')
+          setPage(1)
+        },
+      })
+    }
+    if (stipendMax) {
+      chips.push({
+        key: 'max',
+        label: `Max stipend: ${stipendMax}`,
+        clear: () => {
+          setStipendMaxInput('')
+          setStipendMax('')
+          setPage(1)
+        },
+      })
+    }
+    return chips
+  }, [search, category, workMode, paid, skill, source, location, duration, eligibility, deadlineBefore, stipendMin, stipendMax])
+
+  const activeFilterCount = activeChips.filter((c) => c.key !== 'search').length
+  const advancedFilterCount = activeChips.filter((c) =>
+    ['source', 'location', 'duration', 'eligibility', 'deadline', 'min', 'max'].includes(c.key),
+  ).length
+  const hasFilters = activeChips.length > 0
 
   const openDetail = (item: Internship) => {
     setSelectedId(item.id)
@@ -218,6 +358,7 @@ export default function Internships() {
   }
 
   const clearAll = () => {
+    setSearchInput('')
     setSearch('')
     setCategory('')
     setWorkMode('')
@@ -226,9 +367,14 @@ export default function Internships() {
     setSkill('')
     setEligibility('')
     setDuration('')
+    setSource('')
     setDeadlineBefore('')
+    setStipendMinInput('')
+    setStipendMaxInput('')
     setStipendMin('')
-    setSearchParams({})
+    setStipendMax('')
+    setSort('latest')
+    setSearchParams({}, { replace: true })
     setPage(1)
   }
 
@@ -300,38 +446,49 @@ export default function Internships() {
 
       {/* Quick category chips */}
       {filters.data && filters.data.categories.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by category">
+        <div
+          className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+          role="group"
+          aria-label="Filter by category"
+        >
           <button
             type="button"
+            aria-pressed={category === ''}
             onClick={() => {
               setCategory('')
               setPage(1)
             }}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+            className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
               category === ''
                 ? 'border-accent-border bg-accent-soft text-accent'
                 : 'border-line bg-surface/60 text-ink-muted hover:border-line-strong hover:text-ink'
             }`}
           >
-            All categories
+            All categories ({filters.data.active_internships})
           </button>
-          {filters.data.categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => {
-                setCategory(category === cat ? '' : cat)
-                setPage(1)
-              }}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                category === cat
-                  ? 'border-accent-border bg-accent-soft text-accent'
-                  : 'border-line bg-surface/60 text-ink-muted hover:border-line-strong hover:text-ink'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+          {filters.data.categories.map((cat) => {
+            const count = filters.data?.category_counts?.[cat]
+            const active = category === cat
+            return (
+              <button
+                key={cat}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setCategory(active ? '' : cat)
+                  setPage(1)
+                }}
+                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors tabular-nums ${
+                  active
+                    ? 'border-accent-border bg-accent-soft text-accent'
+                    : 'border-line bg-surface/60 text-ink-muted hover:border-line-strong hover:text-ink'
+                }`}
+              >
+                {cat}
+                {count !== undefined ? ` (${count})` : ''}
+              </button>
+            )
+          })}
         </div>
       )}
 
@@ -344,22 +501,48 @@ export default function Internships() {
             aria-hidden="true"
           />
           <input
-            className="input h-10 pl-9"
-            value={search}
-            onChange={(event) => {
-              const v = event.target.value
-              setSearch(v)
-              setPage(1)
-              setSearchParams(v ? { search: v } : {})
-            }}
+            className="input h-10 pl-9 pr-9"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search internships by title, company, or skill"
             aria-label="Search internships"
           />
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchInput('')
+                setSearch('')
+                setPage(1)
+              }}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink-faint hover:text-ink"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <select
-            className="input h-9 w-full text-[13px] sm:w-auto sm:min-w-[140px]"
+            className="input h-9 w-full text-[13px] sm:w-auto sm:min-w-[148px]"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value)
+              setPage(1)
+            }}
+            aria-label="Category"
+          >
+            <option value="">All categories</option>
+            {filters.data?.categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="input h-9 w-full text-[13px] sm:w-auto sm:min-w-[136px]"
             value={workMode}
             onChange={(e) => {
               setWorkMode(e.target.value)
@@ -371,10 +554,11 @@ export default function Internships() {
             <option value="remote">Remote</option>
             <option value="hybrid">Hybrid</option>
             <option value="on-site">On-site</option>
+            <option value="unknown">Mode unlisted</option>
           </select>
 
           <select
-            className="input h-9 w-full text-[13px] sm:w-auto sm:min-w-[140px]"
+            className="input h-9 w-full text-[13px] sm:w-auto sm:min-w-[142px]"
             value={paid}
             onChange={(e) => {
               setPaid(e.target.value)
@@ -389,7 +573,7 @@ export default function Internships() {
           </select>
 
           <select
-            className="input h-9 w-full text-[13px] sm:w-auto sm:min-w-[145px]"
+            className="input h-9 w-full text-[13px] sm:w-auto sm:min-w-[142px]"
             value={skill}
             onChange={(e) => {
               setSkill(e.target.value)
@@ -404,7 +588,7 @@ export default function Internships() {
           </select>
 
           <select
-            className="input h-9 w-full text-[13px] sm:w-auto sm:min-w-[140px]"
+            className="input h-9 w-full text-[13px] sm:w-auto sm:min-w-[142px]"
             value={sort}
             onChange={(e) => {
               setSort(e.target.value)
@@ -426,7 +610,7 @@ export default function Internships() {
           >
             <ArrowUpDown size={13} aria-hidden="true" />
             More filters
-            {activeFilterCount > 0 && <span className="font-semibold text-accent">({activeFilterCount})</span>}
+            {advancedFilterCount > 0 && <span className="font-semibold text-accent">({advancedFilterCount})</span>}
             <ChevronDown
               size={13}
               className={showMore ? 'rotate-180 transition-transform' : 'transition-transform'}
@@ -436,28 +620,96 @@ export default function Internships() {
 
           {hasFilters && (
             <button type="button" className="btn-quiet btn-sm text-[13px]" onClick={clearAll}>
-              Clear filters
+              Clear all
             </button>
           )}
 
-          <span className="w-full text-xs text-ink-muted tabular-nums sm:ml-auto sm:w-auto">
-            {data ? `${data.total.toLocaleString()} active` : 'Loading…'}
+          <span className="flex w-full items-center gap-1.5 text-xs text-ink-muted tabular-nums sm:ml-auto sm:w-auto">
+            {loading && <Loader2 size={12} className="animate-spin text-accent" aria-hidden="true" />}
+            {error
+              ? 'Filter error'
+              : data
+                ? `${data.total.toLocaleString()} matching`
+                : 'Loading…'}
           </span>
         </div>
 
         {showMore && (
-          <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line-subtle pt-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line-subtle pt-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="block">
+              <span className="label">Source</span>
+              <select
+                className="input h-9 text-[13px]"
+                value={source}
+                onChange={(e) => {
+                  setSource(e.target.value)
+                  setPage(1)
+                }}
+              >
+                <option value="">All sources</option>
+                {filters.data?.sources.map((src) => (
+                  <option key={src} value={src}>
+                    {src}
+                    {filters.data?.source_counts?.[src] !== undefined
+                      ? ` (${filters.data.source_counts[src]})`
+                      : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="block">
               <span className="label">Location</span>
-              <input
+              <select
                 className="input h-9 text-[13px]"
                 value={location}
                 onChange={(e) => {
                   setLocation(e.target.value)
                   setPage(1)
                 }}
-                placeholder="Berlin, Remote, CA…"
-              />
+              >
+                <option value="">All locations</option>
+                {filters.data?.locations.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="label">Duration</span>
+              <select
+                className="input h-9 text-[13px]"
+                value={duration}
+                onChange={(e) => {
+                  setDuration(e.target.value)
+                  setPage(1)
+                }}
+              >
+                <option value="">Any duration</option>
+                {filters.data?.durations.map((dur) => (
+                  <option key={dur} value={dur}>
+                    {dur}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="label">Eligibility</span>
+              <select
+                className="input h-9 text-[13px]"
+                value={eligibility}
+                onChange={(e) => {
+                  setEligibility(e.target.value)
+                  setPage(1)
+                }}
+              >
+                <option value="">Any eligibility</option>
+                {filters.data?.eligibilities.map((el) => (
+                  <option key={el} value={el}>
+                    {el}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="block">
               <span className="label">Min stipend</span>
@@ -465,40 +717,32 @@ export default function Internships() {
                 type="number"
                 min={0}
                 className="input h-9 text-[13px]"
-                value={stipendMin}
-                onChange={(e) => {
-                  setStipendMin(e.target.value)
-                  setPage(1)
-                }}
-                placeholder="e.g. 20"
+                value={stipendMinInput}
+                onChange={(e) => setStipendMinInput(e.target.value)}
+                placeholder={
+                  filters.data?.stipend_bounds?.min != null
+                    ? `From ${filters.data.stipend_bounds.min}`
+                    : 'e.g. 20'
+                }
               />
             </label>
             <label className="block">
-              <span className="label">Duration</span>
+              <span className="label">Max stipend</span>
               <input
+                type="number"
+                min={0}
                 className="input h-9 text-[13px]"
-                value={duration}
-                onChange={(e) => {
-                  setDuration(e.target.value)
-                  setPage(1)
-                }}
-                placeholder="12 weeks, 6 months…"
+                value={stipendMaxInput}
+                onChange={(e) => setStipendMaxInput(e.target.value)}
+                placeholder={
+                  filters.data?.stipend_bounds?.max != null
+                    ? `Up to ${filters.data.stipend_bounds.max}`
+                    : 'e.g. 300'
+                }
               />
             </label>
-            <label className="block">
-              <span className="label">Eligibility</span>
-              <input
-                className="input h-9 text-[13px]"
-                value={eligibility}
-                onChange={(e) => {
-                  setEligibility(e.target.value)
-                  setPage(1)
-                }}
-                placeholder="PhD, Bachelor's…"
-              />
-            </label>
-            <label className="block">
-              <span className="label">Deadline before</span>
+            <label className="block sm:col-span-2 lg:col-span-2">
+              <span className="label">Deadline on or before</span>
               <input
                 type="date"
                 className="input h-9 text-[13px]"
@@ -511,10 +755,67 @@ export default function Internships() {
             </label>
           </div>
         )}
+
+        {/* Active filter summary pills */}
+        {activeChips.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line-subtle pt-3" aria-label="Active filters">
+            <span className="mr-1 text-[11px] font-medium text-ink-faint">
+              Active ({activeFilterCount + (search.trim() ? 1 : 0)}):
+            </span>
+            {activeChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={chip.clear}
+                className="inline-flex items-center gap-1 rounded-full border border-accent-border bg-accent-soft px-2.5 py-0.5 text-[11.5px] font-medium text-accent transition-colors hover:bg-accent/15"
+              >
+                <span>{chip.label}</span>
+                <X size={11} aria-hidden="true" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={clearAll}
+              className="ml-1 text-[11.5px] font-semibold text-ink-muted underline-offset-2 hover:text-ink hover:underline"
+            >
+              Clear all
+            </button>
+          </div>
+        )}
+
+        {sort === 'match' && !loading && (
+          <p className="mt-2.5 text-[11.5px] text-ink-muted">
+            Skill match ranks internships using the skills saved in{' '}
+            <Link to="/settings" className="font-semibold text-accent hover:underline">
+              Profile &amp; settings
+            </Link>
+            .
+          </p>
+        )}
       </div>
 
       {loading && !data ? (
         <Spinner label="Loading real internships" />
+      ) : error && !data ? (
+        <div className="sheet">
+          <EmptyState
+            icon={<Laptop size={20} aria-hidden="true" />}
+            title="Could not load filtered internships"
+            description={error}
+            action={
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-secondary" onClick={reload}>
+                  Try again
+                </button>
+                {hasFilters && (
+                  <button type="button" className="btn-ghost" onClick={clearAll}>
+                    Clear all filters
+                  </button>
+                )}
+              </div>
+            }
+          />
+        </div>
       ) : data && data.items.length === 0 ? (
         <div className="sheet">
           <EmptyState
@@ -545,7 +846,12 @@ export default function Internships() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+          <div
+            aria-busy={loading}
+            className={`grid grid-cols-1 gap-3.5 transition-opacity duration-150 md:grid-cols-2 ${
+              loading ? 'opacity-60' : 'opacity-100'
+            }`}
+          >
             {data?.items.map((item, idx) => {
               const dl = daysUntil(item.deadline)
               const closingSoon = dl !== null && dl >= 0 && dl <= 14

@@ -411,6 +411,10 @@ export type InternshipFilters = {
   durations: string[]
   skills: string[]
   sources: string[]
+  category_counts?: Record<string, number>
+  work_mode_counts?: Record<string, number>
+  source_counts?: Record<string, number>
+  stipend_bounds?: { min: number | null; max: number | null }
   active_internships: number
   internship_sources: number
   last_verified_at: string | null
